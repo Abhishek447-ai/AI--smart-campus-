@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analytics - Smart Campus</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+<body class="bg-slate-50 min-h-screen flex">
+
+    <div id="sidebar-container"></div>
+
+    <div class="main-content flex-1 flex flex-col min-w-0">
+        <div id="header-container"></div>
+
+        <main class="flex-grow p-8 overflow-y-auto">
+            <div id="analytics-content">
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 px-6 py-4">
+                    <p class="text-slate-500 text-center">Loading analytics...</p>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="../js/config.js"></script>
+    <script src="../js/api.js"></script>
+    <script src="../js/auth.js"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            loadAnalytics();
+        });
+
+        async function loadAnalytics() {
+            const container = document.getElementById("analytics-content");
+            try {
+                const data = await api.get("/analytics/dashboard");
+                renderAnalytics(data);
+            } catch (err) {
+                container.innerHTML = `<div class="bg-white rounded-2xl shadow-sm border border-slate-200 px-6 py-4"><p class="text-rose-500 text-center font-semibold">${err.message}</p></div>`;
+            }
+        }
+
+        function renderAnalytics(data) {
+            const k = data.kpis;
+            const c = data.charts;
+            const container = document.getElementById("analytics-content");
+
+            container.innerHTML = `
+                <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 mb-8">
+                    ${kpiCard('Students', k.students, 'fa-user-graduate', 'text-indigo-600 bg-indigo-50')}
+                    ${kpiCard('Faculty', k.faculty, 'fa-chalkboard-teacher', 'text-emerald-600 bg-emerald-50')}
+                    ${kpiCard('Avg Attendance', k.avg_attendance + '%', 'fa-calendar-check', 'text-amber-600 bg-amber-50')}
+                    ${kpiCard('Avg Marks', k.avg_marks + '%', 'fa-graduation-cap', 'text-sky-600 bg-sky-50')}
+                    ${kpiCard('At Risk', k.at_risk, 'fa-triangle-exclamation', 'text-rose-600 bg-rose-50')}
+                    ${kpiCard('Pending Assignments', k.pending_assignments, 'fa-tasks', 'text-purple-600 bg-purple-50')}
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+                        <h4 class="font-bold text-slate-800 text-lg mb-4">Department Performance (Avg Marks %)</h4>
+                        <canvas id="deptChart"></canvas>
+                    </div>
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+                        <h4 class="font-bold text-slate-800 text-lg mb-4">Marks Distribution</h4>
+                        <canvas id="gradeChart"></canvas>
+                    </div>
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+                        <h4 class="font-bold text-slate-800 text-lg mb-4">Subject Attendance Rate</h4>
+                        <canvas id="attChart"></canvas>
+                    </div>
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+                        <h4 class="font-bold text-slate-800 text-lg mb-4">Risk Distribution</h4>
+                        <canvas id="riskChart"></canvas>
+                    </div>
+                </div>
+            `;
+
+            new Chart(document.getElementById("deptChart"), {
+                type: 'bar',
+                data: {
+                    labels: c.department_performance.map(d => d.department),
+                    datasets: [{ label: 'Avg Marks %', data: c.department_performance.map(d => d.avg_marks), backgroundColor: '#4f46e5' }]
+                }
+            });
+
+            new Chart(document.getElementById("gradeChart"), {
+                type: 'doughnut',
+                data: {
+                    labels: Object.keys(c.marks_distribution),
+                    datasets: [{ data: Object.values(c.marks_distribution), backgroundColor: ['#10b981','#4f46e5','#f59e0b','#f97316','#ef4444'] }]
+                }
+            });
+
+            new Chart(document.getElementById("attChart"), {
+                type: 'line',
+                data: {
+                    labels: c.subject_attendance_trend.map(s => s.subject),
+                    datasets: [{ label: 'Attendance %', data: c.subject_attendance_trend.map(s => s.rate), borderColor: '#0ea5e9', backgroundColor: 'rgba(14,165,233,0.1)', tension: 0.3 }]
+                }
+            });
+
+            new Chart(document.getElementById("riskChart"), {
+                type: 'pie',
+                data: {
+                    labels: Object.keys(c.risk_distribution),
+                    datasets: [{ data: Object.values(c.risk_distribution), backgroundColor: ['#10b981','#f59e0b','#ef4444'] }]
+                }
+            });
+        }
+
+        function kpiCard(label, value, icon, colorClass) {
+            return `
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4">
+                    <div class="w-9 h-9 rounded-lg flex items-center justify-center ${colorClass} mb-2">
+                        <i class="fas ${icon} text-sm"></i>
+                    </div>
+                    <div class="text-xs text-slate-500 font-semibold uppercase">${label}</div>
+                    <div class="text-xl font-bold text-slate-800">${value}</div>
+                </div>
+            `;
+        }
+    </script>
+</body>
+</html>

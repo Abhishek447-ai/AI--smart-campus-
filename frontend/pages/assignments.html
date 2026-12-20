@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Assignments - Smart Campus</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+<body class="bg-slate-50 min-h-screen flex">
+
+    <!-- Sidebar Dynamic Container -->
+    <div id="sidebar-container"></div>
+
+    <!-- Main Content Container -->
+    <div class="main-content flex-1 flex flex-col min-w-0">
+        <!-- Header Dynamic Container -->
+        <div id="header-container"></div>
+
+        <!-- Main Body -->
+        <main class="flex-grow p-8 overflow-y-auto space-y-6">
+            <!-- Top Bar -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <div>
+                    <h3 class="text-xl font-extrabold text-slate-800 flex items-center gap-2">
+                        <i class="fas fa-tasks text-indigo-600"></i>
+                        <span id="page-heading">Assignments</span>
+                    </h3>
+                    <p id="page-subheading" class="text-sm text-slate-500 mt-1">Loading assignment workspace...</p>
+                </div>
+                <button id="btn-new-assignment" onclick="openCreateModal()" class="hidden px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition flex items-center gap-2 w-fit">
+                    <i class="fas fa-plus"></i>
+                    <span>New Assignment</span>
+                </button>
+            </div>
+
+            <!-- Summary KPIs -->
+            <div id="summary-row" class="grid grid-cols-1 sm:grid-cols-3 gap-5"></div>
+
+            <!-- Filter Pills -->
+            <div id="filter-row" class="hidden flex flex-wrap items-center gap-2">
+                <button onclick="setFilter('All')" data-filter="All" class="filter-btn px-4 py-1.5 rounded-xl text-sm font-semibold bg-indigo-600 text-white transition">All</button>
+                <button onclick="setFilter('Pending')" data-filter="Pending" class="filter-btn px-4 py-1.5 rounded-xl text-sm font-semibold bg-white text-slate-600 border border-slate-200 hover:bg-slate-100 transition">Pending</button>
+                <button onclick="setFilter('Overdue')" data-filter="Overdue" class="filter-btn px-4 py-1.5 rounded-xl text-sm font-semibold bg-white text-slate-600 border border-slate-200 hover:bg-slate-100 transition">Overdue</button>
+                <button onclick="setFilter('Submitted')" data-filter="Submitted" class="filter-btn px-4 py-1.5 rounded-xl text-sm font-semibold bg-white text-slate-600 border border-slate-200 hover:bg-slate-100 transition">Submitted</button>
+                <button onclick="setFilter('Graded')" data-filter="Graded" class="filter-btn px-4 py-1.5 rounded-xl text-sm font-semibold bg-white text-slate-600 border border-slate-200 hover:bg-slate-100 transition">Graded</button>
+            </div>
+
+            <!-- Assignments List -->
+            <div id="assignments-grid" class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div class="col-span-full bg-white rounded-2xl border border-slate-200 p-8 text-center text-slate-500">
+                    Loading assignments...
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Create Assignment Modal (Faculty / Admin) -->
+    <div id="create-modal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full p-6 space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 class="text-lg font-bold text-slate-800">Create New Assignment</h3>
+                <button onclick="closeCreateModal()" class="text-slate-400 hover:text-slate-600"><i class="fas fa-times"></i></button>
+            </div>
+            <form id="create-form" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Subject</label>
+                    <select id="create-subject" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:ring-2 focus:ring-indigo-500 outline-none"></select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Title</label>
+                    <input type="text" id="create-title" required placeholder="e.g. ER Diagram & Normalization" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Description</label>
+                    <textarea id="create-description" required rows="3" placeholder="Provide clear instructions for students..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-indigo-500 outline-none"></textarea>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Deadline</label>
+                        <input type="date" id="create-deadline" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Max Marks</label>
+                        <input type="number" id="create-max-marks" required min="1" step="0.5" value="20" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
+                    </div>
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeCreateModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-sm font-semibold">Cancel</button>
+                    <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold">Publish Assignment</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Submit Assignment Modal (Student) -->
+    <div id="submit-modal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full p-6 space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 class="text-lg font-bold text-slate-800">Submit Assignment</h3>
+                <button onclick="closeSubmitModal()" class="text-slate-400 hover:text-slate-600"><i class="fas fa-times"></i></button>
+            </div>
+            <p id="submit-modal-title" class="text-sm font-semibold text-indigo-600"></p>
+            <form id="submit-form" class="space-y-4">
+                <input type="hidden" id="submit-assignment-id">
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Your Answer / Submission Link</label>
+                    <textarea id="submit-content" required rows="5" placeholder="Paste your solution text, GitHub/Drive link, or summary here..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-indigo-500 outline-none"></textarea>
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeSubmitModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-sm font-semibold">Cancel</button>
+                    <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold">Submit Work</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Submissions & Grading Modal (Faculty / Admin) -->
+    <div id="submissions-modal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-3xl w-full max-h-[85vh] flex flex-col">
+            <div class="p-6 border-b border-slate-200 flex items-center justify-between">
+                <div>
+                    <h3 class="text-lg font-bold text-slate-800">Student Submissions</h3>
+                    <p id="submissions-modal-subtitle" class="text-xs text-slate-500 mt-0.5"></p>
+                </div>
+                <button onclick="closeSubmissionsModal()" class="text-slate-400 hover:text-slate-600"><i class="fas fa-times text-lg"></i></button>
+            </div>
+            <div id="submissions-list" class="p-6 overflow-y-auto space-y-4"></div>
+        </div>
+    </div>
+
+    <!-- Core Scripts -->
+    <script src="../js/config.js"></script>
+    <script src="../js/api.js"></script>
+    <script src="../js/auth.js"></script>
+    <script>
+        let currentUser = null;
+        let assignmentsData = [];
+        let activeFilter = 'All';
+        let activeSubmissionMaxMarks = 100;
+        let activeSubmissionAssignmentId = null;
+
+        function esc(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            currentUser = api.getUser();
+            if (!currentUser) return;
+
+            if (currentUser.role === 'student') {
+                document.getElementById('page-subheading').textContent = 'View department assignments, submit your work, and check grades & feedback.';
+                document.getElementById('filter-row').classList.remove('hidden');
+            } else {
+                document.getElementById('page-subheading').textContent = currentUser.role === 'faculty'
+                    ? 'Create assignments for your subjects, review submissions, and grade student work.'
+                    : 'Oversee all campus assignments, publish new tasks, and grade submissions.';
+                document.getElementById('btn-new-assignment').classList.remove('hidden');
+                loadSubjects();
+            }
+
+            document.getElementById('create-form').addEventListener('submit', handleCreateAssignment);
+            document.getElementById('submit-form').addEventListener('submit', handleSubmitAssignment);
+
+            await loadAssignments();
+        });
+
+        async function loadSubjects() {
+            try {
+                const subjects = await api.get('/subjects');
+                const sel = document.getElementById('create-subject');
+                sel.innerHTML = subjects.map(s =>
+                    `<option value="${esc(s.id)}">${esc(s.code)} - ${esc(s.name)}</option>`
+                ).join('');
+            } catch (err) {
+                showToast('Failed to load subjects: ' + err.message, 'error');
+            }
+        }
+
+        async function loadAssignments() {
+            try {
+                assignmentsData = await api.get('/assignments');
+                renderSummary();
+                renderAssignments();
+            } catch (err) {
+                document.getElementById('assignments-grid').innerHTML = `
+                    <div class="col-span-full bg-white rounded-2xl border border-rose-200 p-6 text-center text-rose-600 font-semibold">
+                        ${esc(err.message)}
+                    </div>`;
+            }
+        }
+
+        function setFilter(status) {
+            activeFilter = status;
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                const active = btn.dataset.filter === status;
+                btn.className = active
+                    ? 'filter-btn px-4 py-1.5 rounded-xl text-sm font-semibold bg-indigo-600 text-white transition'
+                    : 'filter-btn px-4 py-1.5 rounded-xl text-sm font-semibold bg-white text-slate-600 border border-slate-200 hover:bg-slate-100 transition';
+            });
+            renderAssignments();
+        }
+
+        function renderSummary() {
+            const row = document.getElementById('summary-row');
+            const total = assignmentsData.length;
+
+            if (currentUser.role === 'student') {
+                const pending = assignmentsData.filter(a => a.status === 'Pending' || a.status === 'Overdue').length;
+                const done = assignmentsData.filter(a => a.status === 'Submitted' || a.status === 'Graded').length;
+                row.innerHTML = `
+                    ${kpiCard('Total Assignments', total, 'fa-book-open', 'bg-indigo-50 text-indigo-600')}
+                    ${kpiCard('Pending / Overdue', pending, 'fa-clock', 'bg-amber-50 text-amber-600')}
+                    ${kpiCard('Submitted / Graded', done, 'fa-check-circle', 'bg-emerald-50 text-emerald-600')}
+                `;
+            } else {
+                const totalSubs = assignmentsData.reduce((sum, a) => sum + (a.submission_count || 0), 0);
+                const maxMarksTotal = assignmentsData.reduce((sum, a) => sum + (Number(a.max_marks) || 0), 0);
+                row.innerHTML = `
+                    ${kpiCard('Published Assignments', total, 'fa-clipboard-list', 'bg-indigo-50 text-indigo-600')}
+                    ${kpiCard(currentUser.role === 'faculty' ? 'Total Submissions' : 'Active Subjects',
+                        currentUser.role === 'faculty' ? totalSubs : new Set(assignmentsData.map(a => a.subject_code)).size,
+                        currentUser.role === 'faculty' ? 'fa-inbox' : 'fa-book',
+                        'bg-emerald-50 text-emerald-600')}
+                    ${kpiCard('Total Max Marks', maxMarksTotal, 'fa-award', 'bg-sky-50 text-sky-600')}
+                `;
+            }
+        }
+
+        function kpiCard(label, value, icon, colors) {
+            return `
+                <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 flex items-center justify-between">
+                    <div>
+                        <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">${esc(label)}</span>
+                        <h3 class="text-3xl font-extrabold text-slate-800 mt-1">${esc(value)}</h3>
+                    </div>
+                    <div class="${colors} p-3.5 rounded-xl">
+                        <i class="fas ${icon} text-xl"></i>
+                    </div>
+                </div>`;
+        }
+
+        function statusBadge(status) {
+            const map = {
+                Pending:   'bg-amber-50 text-amber-700 border-amber-200',
+                Overdue:   'bg-rose-50 text-rose-700 border-rose-200',
+                Submitted: 'bg-sky-50 text-sky-700 border-sky-200',
+                Graded:    'bg-emerald-50 text-emerald-700 border-emerald-200',
+            };
+            const cls = map[status] || 'bg-slate-100 text-slate-600 border-slate-200';
+            return `<span class="px-2.5 py-0.5 rounded-full text-xs font-bold border ${cls}">${esc(status).toUpperCase()}</span>`;
+        }
+
+        function renderAssignments() {
+            const grid = document.getElementById('assignments-grid');
+            let list = assignmentsData;
+            if (currentUser.role === 'student' && activeFilter !== 'All') {
+                list = list.filter(a => a.status === activeFilter);
+            }
+
+            if (!list.length) {
+                grid.innerHTML = `
+                    <div class="col-span-full bg-white rounded-2xl border border-slate-200 p-10 text-center text-slate-500">
+                        <i class="fas fa-folder-open text-3xl text-slate-300 mb-2"></i>
+                        <p class="font-semibold">No assignments found.</p>
+                    </div>`;
+                return;
+            }
+
+            grid.innerHTML = list.map(a => {
+                if (currentUser.role === 'student') {
+                    const gradeBox = a.status === 'Graded' ? `
+                        <div class="bg-emerald-50 border border-emerald-100 rounded-xl p-3 text-sm">
+                            <div class="font-bold text-emerald-800">Grade: ${esc(a.marks_obtained)} / ${esc(a.max_marks)}</div>
+                            ${a.feedback ? `<p class="text-xs text-emerald-700 mt-1">Feedback: ${esc(a.feedback)}</p>` : ''}
+                        </div>` : '';
+
+                    const actionBtn = a.status === 'Graded' ? '' : `
+                        <button onclick="openSubmitModal('${esc(a.id)}', '${esc(a.title)}')" class="px-4 py-2 rounded-xl ${a.status === 'Submitted' ? 'bg-sky-600 hover:bg-sky-700' : 'bg-indigo-600 hover:bg-indigo-700'} text-white text-xs font-semibold transition flex items-center gap-1.5">
+                            <i class="fas fa-paper-plane"></i>
+                            <span>${a.status === 'Submitted' ? 'Resubmit' : 'Submit Assignment'}</span>
+                        </button>`;
+
+                    return `
+                        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 flex flex-col justify-between space-y-4">
+                            <div class="space-y-2.5">
+                                <div class="flex items-start justify-between gap-3">
+                                    <div>
+                                        <span class="text-xs font-bold text-indigo-600 uppercase">${esc(a.subject_code)} · ${esc(a.subject_name)}</span>
+                                        <h4 class="font-bold text-slate-800 text-lg mt-0.5">${esc(a.title)}</h4>
+                                    </div>
+                                    ${statusBadge(a.status)}
+                                </div>
+                                <p class="text-sm text-slate-600 leading-relaxed">${esc(a.description)}</p>
+                                ${gradeBox}
+                            </div>
+                            <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+                                <div class="flex items-center gap-4 text-xs text-slate-500 font-semibold">
+                                    <span><i class="fas fa-calendar-day mr-1 text-slate-400"></i>Due: ${esc(a.deadline)}</span>
+                                    <span><i class="fas fa-star mr-1 text-amber-400"></i>Max: ${esc(a.max_marks)}</span>
+                                </div>
+                                ${actionBtn}
+                            </div>
+                        </div>`;
+                }
+
+                // Faculty / Admin card
+                const metaRight = typeof a.submission_count === 'number'
+                    ? `<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">${esc(a.submission_count)} Submissions</span>`
+                    : `<span class="text-xs font-semibold text-slate-500">${esc(a.faculty_name || '')}</span>`;
+
+                return `
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 flex flex-col justify-between space-y-4">
+                        <div class="space-y-2.5">
+                            <div class="flex items-start justify-between gap-3">
+                                <div>
+                                    <span class="text-xs font-bold text-indigo-600 uppercase">${esc(a.subject_code)} · ${esc(a.subject_name)}</span>
+                                    <h4 class="font-bold text-slate-800 text-lg mt-0.5">${esc(a.title)}</h4>
+                                </div>
+                                ${metaRight}
+                            </div>
+                            <p class="text-sm text-slate-600 leading-relaxed">${esc(a.description)}</p>
+                        </div>
+                        <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+                            <div class="flex items-center gap-4 text-xs text-slate-500 font-semibold">
+                                <span><i class="fas fa-calendar-day mr-1 text-slate-400"></i>Due: ${esc(a.deadline)}</span>
+                                <span><i class="fas fa-star mr-1 text-amber-400"></i>Max: ${esc(a.max_marks)}</span>
+                            </div>
+                            <button onclick="openSubmissionsModal('${esc(a.id)}', '${esc(a.title)}', ${Number(a.max_marks) || 100})" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold transition flex items-center gap-1.5">
+                                <i class="fas fa-eye"></i>
+                                <span>View Submissions</span>
+                            </button>
+                        </div>
+                    </div>`;
+            }).join('');
+        }
+
+        function openCreateModal() { document.getElementById('create-modal').classList.remove('hidden'); }
+        function closeCreateModal() { document.getElementById('create-modal').classList.add('hidden'); }
+
+        async function handleCreateAssignment(e) {
+            e.preventDefault();
+            try {
+                const payload = {
+                    subject_id: document.getElementById('create-subject').value,
+                    title: document.getElementById('create-title').value,
+                    description: document.getElementById('create-description').value,
+                    deadline: document.getElementById('create-deadline').value,
+                    max_marks: parseFloat(document.getElementById('create-max-marks').value),
+                };
+                const res = await api.post('/assignments', payload);
+                showToast(res.message || 'Assignment published!', 'success');
+                closeCreateModal();
+                document.getElementById('create-form').reset();
+                await loadAssignments();
+            } catch (err) {
+                showToast(err.message, 'error');
+            }
+        }
+
+        function openSubmitModal(id, title) {
+            document.getElementById('submit-assignment-id').value = id;
+            document.getElementById('submit-modal-title').textContent = title;
+            document.getElementById('submit-content').value = '';
+            document.getElementById('submit-modal').classList.remove('hidden');
+        }
+        function closeSubmitModal() { document.getElementById('submit-modal').classList.add('hidden'); }
+
+        async function handleSubmitAssignment(e) {
+            e.preventDefault();
+            const id = document.getElementById('submit-assignment-id').value;
+            const submission_content = document.getElementById('submit-content').value;
+            try {
+                const res = await api.post(`/assignments/${id}/submit`, { submission_content });
+                showToast(res.message || 'Assignment submitted!', 'success');
+                closeSubmitModal();
+                await loadAssignments();
+            } catch (err) {
+                showToast(err.message, 'error');
+            }
+        }
+
+        async function openSubmissionsModal(assignmentId, title, maxMarks) {
+            activeSubmissionAssignmentId = assignmentId;
+            activeSubmissionMaxMarks = maxMarks;
+            document.getElementById('submissions-modal-subtitle').textContent = `${title} · Max Marks: ${maxMarks}`;
+            document.getElementById('submissions-list').innerHTML = `<p class="text-center text-slate-500 py-6">Loading submissions...</p>`;
+            document.getElementById('submissions-modal').classList.remove('hidden');
+
+            try {
+                const subs = await api.get(`/assignments/submissions/${assignmentId}`);
+                const container = document.getElementById('submissions-list');
+                if (!subs.length) {
+                    container.innerHTML = `<p class="text-center text-slate-500 py-8">No student submissions yet.</p>`;
+                    return;
+                }
+                container.innerHTML = subs.map(s => `
+                    <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                <span class="font-bold text-slate-800">${esc(s.student_name)}</span>
+                                <span class="text-xs text-slate-500 ml-1">(${esc(s.student_number)})</span>
+                                <div class="text-xs text-slate-400">Submitted: ${esc(s.submitted_at)} ${s.is_late ? '<span class="text-rose-600 font-bold ml-1">LATE</span>' : ''}</div>
+                            </div>
+                            ${statusBadge(s.status)}
+                        </div>
+                        <div class="bg-white border border-slate-200 rounded-lg p-3 text-sm text-slate-700 whitespace-pre-wrap">${esc(s.submission_content)}</div>
+                        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+                            <input type="number" id="marks-${esc(s.id)}" min="0" max="${maxMarks}" step="0.5" value="${esc(s.marks_obtained)}" placeholder="Marks" class="sm:col-span-3 px-3 py-2 rounded-lg border border-slate-200 text-sm bg-white">
+                            <input type="text" id="fb-${esc(s.id)}" value="${esc(s.feedback)}" placeholder="Feedback (optional)" class="sm:col-span-6 px-3 py-2 rounded-lg border border-slate-200 text-sm bg-white">
+                            <button onclick="gradeSubmission('${esc(s.id)}')" class="sm:col-span-3 px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">
+                                Save Grade
+                            </button>
+                        </div>
+                    </div>
+                `).join('');
+            } catch (err) {
+                document.getElementById('submissions-list').innerHTML = `<p class="text-center text-rose-600 font-semibold py-6">${esc(err.message)}</p>`;
+            }
+        }
+
+        function closeSubmissionsModal() { document.getElementById('submissions-modal').classList.add('hidden'); }
+
+        async function gradeSubmission(subId) {
+            const marks = parseFloat(document.getElementById(`marks-${subId}`).value);
+            const feedback = document.getElementById(`fb-${subId}`).value;
+            if (isNaN(marks)) {
+                showToast('Please enter valid marks.', 'warning');
+                return;
+            }
+            try {
+                const res = await api.post(`/assignments/submissions/${subId}/grade`, {
+                    marks_obtained: marks,
+                    feedback,
+                });
+                showToast(res.message || 'Graded successfully!', 'success');
+                await openSubmissionsModal(
+                    activeSubmissionAssignmentId,
+                    document.getElementById('submissions-modal-subtitle').textContent.split(' · Max Marks:')[0],
+                    activeSubmissionMaxMarks
+                );
+                await loadAssignments();
+            } catch (err) {
+                showToast(err.message, 'error');
+            }
+        }
+    </script>
+</body>
+</html>

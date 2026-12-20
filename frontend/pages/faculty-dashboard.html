@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Faculty Dashboard - Smart Campus</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+<body class="bg-slate-50 min-h-screen flex">
+
+    <!-- Sidebar Dynamic Container -->
+    <div id="sidebar-container"></div>
+
+    <!-- Main Content Container -->
+    <div class="main-content flex-1 flex flex-col min-w-0">
+        <!-- Header Dynamic Container -->
+        <div id="header-container"></div>
+
+        <!-- Main Body -->
+        <main class="flex-grow p-8 overflow-y-auto">
+            <!-- KPI Cards Grid -->
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+                <!-- Assigned Students Card -->
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 flex items-center justify-between">
+                    <div>
+                        <span class="text-sm font-semibold text-slate-500 uppercase">Assigned Students</span>
+                        <h3 id="stat-students" class="text-3xl font-extrabold text-slate-800 mt-1">--</h3>
+                    </div>
+                    <div class="bg-indigo-50 p-4 rounded-xl text-indigo-600">
+                        <i class="fas fa-users text-2xl"></i>
+                    </div>
+                </div>
+                <!-- Assigned Subjects Card -->
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 flex items-center justify-between">
+                    <div>
+                        <span class="text-sm font-semibold text-slate-500 uppercase">Assigned Subjects</span>
+                        <h3 id="stat-subjects" class="text-3xl font-extrabold text-slate-800 mt-1">--</h3>
+                    </div>
+                    <div class="bg-emerald-50 p-4 rounded-xl text-emerald-600">
+                        <i class="fas fa-book-open text-2xl"></i>
+                    </div>
+                </div>
+                <!-- Avg Attendance Card -->
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 flex items-center justify-between">
+                    <div>
+                        <span class="text-sm font-semibold text-slate-500 uppercase">Class Attendance</span>
+                        <h3 id="stat-attendance" class="text-3xl font-extrabold text-slate-800 mt-1">--</h3>
+                    </div>
+                    <div class="bg-amber-50 p-4 rounded-xl text-amber-600">
+                        <i class="fas fa-calendar-check text-2xl"></i>
+                    </div>
+                </div>
+                <!-- Avg Midterm Marks Card -->
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 flex items-center justify-between">
+                    <div>
+                        <span class="text-sm font-semibold text-slate-500 uppercase">Class Midterm Avg</span>
+                        <h3 id="stat-marks" class="text-3xl font-extrabold text-slate-800 mt-1">--</h3>
+                    </div>
+                    <div class="bg-purple-50 p-4 rounded-xl text-purple-600">
+                        <i class="fas fa-award text-2xl"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Subject Summaries Section -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                <div class="px-6 py-4 border-b border-slate-200 flex justify-between items-center">
+                    <h4 class="font-bold text-slate-800 text-lg flex items-center space-x-2">
+                        <i class="fas fa-book text-indigo-500"></i>
+                        <span>My Assigned Subjects & Performance</span>
+                    </h4>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full border-collapse">
+                        <thead>
+                            <tr class="bg-slate-50">
+                                <th class="table-header">Subject Code</th>
+                                <th class="table-header">Subject Name</th>
+                                <th class="table-header">Average Attendance</th>
+                                <th class="table-header">Average Midterm Marks</th>
+                                <th class="table-header">Action Shortcuts</th>
+                            </tr>
+                        </thead>
+                        <tbody id="subject-list" class="divide-y divide-slate-100">
+                            <!-- Injected dynamically -->
+                            <tr>
+                                <td colspan="5" class="px-6 py-12 text-center text-slate-400">
+                                    <div class="flex flex-col items-center justify-center">
+                                        <i class="fas fa-circle-notch animate-spin text-2xl text-indigo-500 mb-2"></i>
+                                        <span>Loading subject data...</span>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Core Scripts -->
+    <script src="../js/config.js"></script>
+    <script src="../js/api.js"></script>
+    <script src="../js/auth.js"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", async () => {
+            try {
+                const stats = await api.get("/faculty-stats");
+                
+                // Populate KPIs
+                document.getElementById("stat-students").textContent = stats.kpis.assigned_students;
+                document.getElementById("stat-subjects").textContent = stats.kpis.assigned_subjects;
+                document.getElementById("stat-attendance").textContent = stats.kpis.avg_attendance + "%";
+                document.getElementById("stat-marks").textContent = stats.kpis.avg_marks + "%";
+                
+                // Populate Subject List Table
+                const tbody = document.getElementById("subject-list");
+                tbody.innerHTML = '';
+                
+                if (stats.subject_summaries.length === 0) {
+                    tbody.innerHTML = `
+                        <tr>
+                            <td colspan="5" class="px-6 py-8 text-center text-slate-500">
+                                No subjects have been assigned to your profile. Please contact the administrator.
+                            </td>
+                        </tr>
+                    `;
+                    return;
+                }
+                
+                stats.subject_summaries.forEach(s => {
+                    const row = document.createElement("tr");
+                    row.className = "hover:bg-slate-50 transition";
+                    row.innerHTML = `
+                        <td class="table-cell font-mono font-semibold text-indigo-600">${s.subject_code}</td>
+                        <td class="table-cell font-bold text-slate-800">${s.subject_name}</td>
+                        <td class="table-cell">
+                            <div class="flex items-center space-x-2">
+                                <span class="font-semibold text-slate-700">${s.avg_attendance}%</span>
+                                <div class="w-24 bg-slate-200 h-2 rounded-full overflow-hidden hidden sm:block">
+                                    <div class="h-full ${s.avg_attendance >= 75 ? 'bg-emerald-500' : 'bg-rose-500'}" style="width: ${s.avg_attendance}%"></div>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="table-cell">
+                            <span class="px-2.5 py-1 text-xs font-bold rounded-full bg-indigo-50 text-indigo-700 border border-indigo-100">
+                                Avg Score: ${s.avg_marks}%
+                            </span>
+                        </td>
+                        <td class="table-cell">
+                            <div class="flex space-x-3">
+                                <a href="attendance.html" class="text-xs bg-slate-100 text-slate-700 font-semibold px-2.5 py-1.5 rounded-lg border hover:bg-slate-200 transition">
+                                    <i class="fas fa-calendar-check mr-1 text-indigo-500"></i> Mark Attendance
+                                </a>
+                                <a href="marks.html" class="text-xs bg-slate-100 text-slate-700 font-semibold px-2.5 py-1.5 rounded-lg border hover:bg-slate-200 transition">
+                                    <i class="fas fa-poll-h mr-1 text-emerald-500"></i> Enter Marks
+                                </a>
+                            </div>
+                        </td>
+                    `;
+                    tbody.appendChild(row);
+                });
+            } catch (err) {
+                console.error("Failed to load dashboard:", err);
+            }
+        });
+    </script>
+</body>
+</html>

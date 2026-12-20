@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - Smart Campus</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+<body class="bg-slate-50 min-h-screen flex">
+
+    <!-- Sidebar Dynamic Container -->
+    <div id="sidebar-container"></div>
+
+    <!-- Main Content Container -->
+    <div class="main-content flex-1 flex flex-col min-w-0">
+        <!-- Header Dynamic Container -->
+        <div id="header-container"></div>
+
+        <!-- Main Body -->
+        <main class="flex-grow p-8 overflow-y-auto">
+            <!-- KPI Cards Grid -->
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+                <!-- Students Card -->
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 flex items-center justify-between">
+                    <div>
+                        <span class="text-sm font-semibold text-slate-500 uppercase">Total Students</span>
+                        <h3 id="stat-students" class="text-3xl font-extrabold text-slate-800 mt-1">--</h3>
+                    </div>
+                    <div class="bg-indigo-50 p-4 rounded-xl text-indigo-600">
+                        <i class="fas fa-user-graduate text-2xl"></i>
+                    </div>
+                </div>
+                <!-- Faculty Card -->
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 flex items-center justify-between">
+                    <div>
+                        <span class="text-sm font-semibold text-slate-500 uppercase">Total Faculty</span>
+                        <h3 id="stat-faculty" class="text-3xl font-extrabold text-slate-800 mt-1">--</h3>
+                    </div>
+                    <div class="bg-emerald-50 p-4 rounded-xl text-emerald-600">
+                        <i class="fas fa-chalkboard-teacher text-2xl"></i>
+                    </div>
+                </div>
+                <!-- Departments Card -->
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 flex items-center justify-between">
+                    <div>
+                        <span class="text-sm font-semibold text-slate-500 uppercase">Departments</span>
+                        <h3 id="stat-departments" class="text-3xl font-extrabold text-slate-800 mt-1">--</h3>
+                    </div>
+                    <div class="bg-sky-50 p-4 rounded-xl text-sky-600">
+                        <i class="fas fa-building text-2xl"></i>
+                    </div>
+                </div>
+                <!-- Average Attendance Card -->
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 flex items-center justify-between">
+                    <div>
+                        <span class="text-sm font-semibold text-slate-500 uppercase">Avg Attendance</span>
+                        <h3 id="stat-attendance" class="text-3xl font-extrabold text-slate-800 mt-1">--</h3>
+                    </div>
+                    <div class="bg-amber-50 p-4 rounded-xl text-amber-600">
+                        <i class="fas fa-calendar-check text-2xl"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Charts Grid -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <!-- Department Distribution Chart -->
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                    <h4 class="font-bold text-slate-800 text-lg mb-4 flex items-center space-x-2">
+                        <i class="fas fa-users-cog text-indigo-500"></i>
+                        <span>Student Enrollment by Department</span>
+                    </h4>
+                    <div class="relative h-80">
+                        <canvas id="chart-dept"></canvas>
+                    </div>
+                </div>
+
+                <!-- Subject Attendance Rate Chart -->
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                    <h4 class="font-bold text-slate-800 text-lg mb-4 flex items-center space-x-2">
+                        <i class="fas fa-check-circle text-emerald-500"></i>
+                        <span>Average Attendance by Subject (%)</span>
+                    </h4>
+                    <div class="relative h-80">
+                        <canvas id="chart-attendance"></canvas>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Core Scripts -->
+    <script src="../js/config.js"></script>
+    <script src="../js/api.js"></script>
+    <script src="../js/auth.js"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", async () => {
+            try {
+                // Fetch Stats from API
+                const stats = await api.get("/auth/admin-stats");
+                
+                // Populate KPIs
+                document.getElementById("stat-students").textContent = stats.kpis.students;
+                document.getElementById("stat-faculty").textContent = stats.kpis.faculty;
+                document.getElementById("stat-departments").textContent = stats.kpis.departments;
+                document.getElementById("stat-attendance").textContent = stats.kpis.avg_attendance + "%";
+                
+                // 1. Department Distribution Chart
+                const deptLabels = stats.department_distribution.map(d => d.department_code);
+                const deptData = stats.department_distribution.map(d => d.student_count);
+                
+                new Chart(document.getElementById("chart-dept"), {
+                    type: 'bar',
+                    data: {
+                        labels: deptLabels,
+                        datasets: [{
+                            label: 'Students',
+                            data: deptData,
+                            backgroundColor: '#4f46e5', // indigo-600
+                            borderRadius: 8,
+                            barThickness: 32
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { display: false }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                ticks: { stepSize: 1 }
+                            }
+                        }
+                    }
+                });
+                
+                // 2. Subject Attendance Chart
+                const subLabels = stats.subject_attendance.map(s => s.subject_code);
+                const subData = stats.subject_attendance.map(s => s.attendance_rate);
+                
+                new Chart(document.getElementById("chart-attendance"), {
+                    type: 'bar',
+                    data: {
+                        labels: subLabels,
+                        datasets: [{
+                            label: 'Attendance Rate (%)',
+                            data: subData,
+                            backgroundColor: '#10b981', // emerald-500
+                            borderRadius: 8,
+                            barThickness: 32
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { display: false }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                max: 100,
+                                ticks: {
+                                    callback: function(value) { return value + "%"; }
+                                }
+                            }
+                        }
+                    }
+                });
+                
+            } catch (err) {
+                console.error("Failed to load dashboard data:", err);
+            }
+        });
+    </script>
+</body>
+</html>

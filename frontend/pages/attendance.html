@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Attendance Registry - Smart Campus</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+<body class="bg-slate-50 min-h-screen flex">
+
+    <!-- Sidebar Dynamic Container -->
+    <div id="sidebar-container"></div>
+
+    <!-- Main Content Container -->
+    <div class="main-content flex-1 flex flex-col min-w-0">
+        <!-- Header Dynamic Container -->
+        <div id="header-container"></div>
+
+        <!-- Main Body -->
+        <main class="flex-grow p-8 overflow-y-auto">
+            
+            <!-- 1. STUDENT VIEW PANEL -->
+            <div id="student-view" class="hidden space-y-6">
+                <!-- KPI summary cards -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6" id="student-kpis">
+                    <!-- Dynamic -->
+                </div>
+
+                <!-- History Logs Table -->
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                    <div class="px-6 py-4 border-b border-slate-200 bg-slate-50">
+                        <h4 class="font-bold text-slate-800 text-base">Class Attendance Log History</h4>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full">
+                            <thead>
+                                <tr class="bg-slate-50">
+                                    <th class="table-header">Date</th>
+                                    <th class="table-header">Subject Code</th>
+                                    <th class="table-header">Subject Name</th>
+                                    <th class="table-header">Attendance Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="student-log-tbody" class="divide-y divide-slate-100">
+                                <!-- Dynamic -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. FACULTY VIEW PANEL -->
+            <div id="faculty-view" class="hidden space-y-6">
+                <!-- Selection Filters bar -->
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                    <h3 class="font-bold text-slate-800 text-base mb-4 flex items-center space-x-2">
+                        <i class="fas fa-filter text-indigo-500"></i>
+                        <span>Select Subject & Date</span>
+                    </h3>
+                    <form id="load-class-form" class="grid grid-cols-1 sm:grid-cols-4 gap-4 items-end">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1" for="faculty-subject">Subject</label>
+                            <select id="faculty-subject" required class="form-input text-sm">
+                                <option value="">Select Subject</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1" for="faculty-date">Date</label>
+                            <input id="faculty-date" type="date" required class="form-input text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1" for="faculty-section">Section (Optional)</label>
+                            <select id="faculty-section" class="form-input text-sm">
+                                <option value="">All Sections</option>
+                                <option value="A">Section A</option>
+                                <option value="B">Section B</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 px-4 rounded-xl shadow transition text-sm flex items-center justify-center space-x-2">
+                            <i class="fas fa-users"></i>
+                            <span>Load Student List</span>
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Mark Attendance Student List -->
+                <div id="attendance-list-card" class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden hidden">
+                    <div class="px-6 py-4 border-b border-slate-200 bg-slate-50 flex items-center justify-between flex-wrap gap-2">
+                        <h4 class="font-bold text-slate-800 text-base">Student Attendance Grid</h4>
+                        <div class="flex items-center space-x-3 text-xs">
+                            <button onclick="setAllAttendance('Present')" class="text-indigo-600 hover:underline font-semibold"><i class="fas fa-check-double mr-1"></i>Mark All Present</button>
+                            <span class="text-slate-300">|</span>
+                            <button onclick="setAllAttendance('Absent')" class="text-rose-600 hover:underline font-semibold"><i class="fas fa-times-circle mr-1"></i>Mark All Absent</button>
+                        </div>
+                    </div>
+                    
+                    <div class="overflow-x-auto">
+                        <table class="w-full">
+                            <thead>
+                                <tr class="bg-slate-50">
+                                    <th class="table-header">Student ID</th>
+                                    <th class="table-header">Name</th>
+                                    <th class="table-header">Sem / Sec</th>
+                                    <th class="table-header text-center">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="faculty-grid-tbody" class="divide-y divide-slate-100">
+                                <!-- Dynamic -->
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="p-6 border-t border-slate-100 flex justify-end">
+                        <button id="save-attendance-btn" onclick="submitAttendance()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 px-6 rounded-xl shadow transition text-sm">
+                            <i class="fas fa-save mr-1.5"></i> Save Attendance Logs
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- Core Scripts -->
+    <script src="../js/config.js"></script>
+    <script src="../js/api.js"></script>
+    <script src="../js/auth.js"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            const user = api.getUser();
+            if (!user) return;
+            
+            // Set default date to today
+            const today = new Date().toISOString().split('T')[0];
+            if (document.getElementById("faculty-date")) {
+                document.getElementById("faculty-date").value = today;
+            }
+
+            if (user.role === 'student') {
+                document.getElementById("student-view").classList.remove("hidden");
+                loadStudentAttendance();
+            } else {
+                document.getElementById("faculty-view").classList.remove("hidden");
+                loadFacultyFilters(user);
+                
+                document.getElementById("load-class-form").addEventListener("submit", (e) => {
+                    e.preventDefault();
+                    loadStudentAttendanceGrid();
+                });
+            }
+        });
+
+        // --- STUDENT ATTENDANCE LOGIC ---
+        async function loadStudentAttendance() {
+            const logTbody = document.getElementById("student-log-tbody");
+            const kpiContainer = document.getElementById("student-kpis");
+            
+            logTbody.innerHTML = `<tr><td colspan="4" class="px-6 py-8 text-center text-slate-500">Loading attendance data...</td></tr>`;
+            
+            try {
+                const data = await attendancePageFetch();
+                
+                // Clear and render KPIs
+                kpiContainer.innerHTML = '';
+                let totalPresent = 0;
+                let totalClasses = 0;
+                
+                data.summary.forEach(s => {
+                    totalPresent += s.present;
+                    totalClasses += s.total;
+                });
+                
+                const overallPct = totalClasses > 0 ? Math.round((totalPresent / totalClasses * 100)) : 0;
+                
+                kpiContainer.innerHTML = `
+                    <div class="bg-white p-6 rounded-xl border shadow-sm flex items-center justify-between">
+                        <div><span class="text-xs font-semibold text-slate-500 uppercase">Classes Present</span><h3 class="text-2xl font-bold text-slate-800 mt-1">${totalPresent} Classes</h3></div>
+                        <div class="bg-emerald-50 text-emerald-600 p-3 rounded-lg"><i class="fas fa-check"></i></div>
+                    </div>
+                    <div class="bg-white p-6 rounded-xl border shadow-sm flex items-center justify-between">
+                        <div><span class="text-xs font-semibold text-slate-500 uppercase">Total Classes Conducted</span><h3 class="text-2xl font-bold text-slate-800 mt-1">${totalClasses} Classes</h3></div>
+                        <div class="bg-indigo-50 text-indigo-600 p-3 rounded-lg"><i class="fas fa-school"></i></div>
+                    </div>
+                    <div class="bg-white p-6 rounded-xl border shadow-sm flex items-center justify-between border-l-4 ${overallPct >= 75 ? 'border-l-emerald-500' : 'border-l-rose-500'}">
+                        <div><span class="text-xs font-semibold text-slate-500 uppercase">Overall Percentage</span><h3 class="text-2xl font-bold ${overallPct >= 75 ? 'text-emerald-600' : 'text-rose-600'} mt-1">${overallPct}%</h3></div>
+                        <div class="bg-amber-50 text-amber-600 p-3 rounded-lg"><i class="fas fa-percentage"></i></div>
+                    </div>
+                `;
+                
+                // Render Logs
+                logTbody.innerHTML = '';
+                if (data.records.length === 0) {
+                    logTbody.innerHTML = `<tr><td colspan="4" class="px-6 py-8 text-center text-slate-500">No attendance history found.</td></tr>`;
+                    return;
+                }
+                
+                data.records.forEach(r => {
+                    const row = document.createElement("tr");
+                    row.className = "hover:bg-slate-50 transition";
+                    row.innerHTML = `
+                        <td class="table-cell font-medium text-slate-500">${r.date}</td>
+                        <td class="table-cell font-mono font-semibold text-indigo-600">${r.subject_code}</td>
+                        <td class="table-cell font-bold text-slate-800">${r.subject_name}</td>
+                        <td class="table-cell">
+                            <span class="px-2.5 py-1 text-xs font-bold rounded-full ${r.status === 'Present' ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}">
+                                ${r.status}
+                            </span>
+                        </td>
+                    `;
+                    logTbody.appendChild(row);
+                });
+                
+            } catch (err) {
+                logTbody.innerHTML = `<tr><td colspan="4" class="px-6 py-8 text-center text-rose-500 font-semibold">${err.message}</td></tr>`;
+            }
+        }
+        
+        async function attendancePageFetch() {
+            return await api.get("/attendance");
+        }
+
+        // --- FACULTY ATTENDANCE LOGIC ---
+        async function loadFacultyFilters(user) {
+            const select = document.getElementById("faculty-subject");
+            try {
+                let subjects = [];
+                if (user.role === 'admin') {
+                    // Admin gets all subjects
+                    subjects = await api.get("/subjects");
+                } else {
+                    // Faculty gets assigned subjects
+                    const profile = await api.get(`/faculty/${user.id}`);
+                    subjects = profile.assigned_subjects;
+                }
+                
+                subjects.forEach(s => {
+                    const opt = document.createElement("option");
+                    opt.value = s.id;
+                    opt.textContent = `${s.name} (${s.code})`;
+                    select.appendChild(opt);
+                });
+            } catch (err) {
+                console.error("Failed to load filter subjects:", err);
+            }
+        }
+
+        async function loadStudentAttendanceGrid() {
+            const subjectId = document.getElementById("faculty-subject").value;
+            const date = document.getElementById("faculty-date").value;
+            const section = document.getElementById("faculty-section").value;
+            
+            const tbody = document.getElementById("faculty-grid-tbody");
+            tbody.innerHTML = `<tr><td colspan="4" class="px-6 py-8 text-center text-slate-500">Loading student registry...</td></tr>`;
+            
+            document.getElementById("attendance-list-card").classList.remove("hidden");
+            
+            try {
+                let url = `/attendance?subject_id=${subjectId}&date=${date}`;
+                if (section) url += `&section=${section}`;
+                // Optional semester fetch (Folder 1 simplifies semester logic to section)
+                
+                const list = await api.get(url);
+                tbody.innerHTML = '';
+                
+                if (list.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="4" class="px-6 py-8 text-center text-slate-500">No students registered in this department/section.</td></tr>`;
+                    document.getElementById("save-attendance-btn").disabled = true;
+                    return;
+                }
+                
+                document.getElementById("save-attendance-btn").disabled = false;
+                
+                list.forEach(s => {
+                    const isPresent = s.status === 'Present';
+                    const isAbsent = s.status === 'Absent';
+                    // Default to Present if unmarked (new attendance)
+                    const presentChecked = isPresent || s.status === null;
+                    const absentChecked = isAbsent;
+                    
+                    const row = document.createElement("tr");
+                    row.className = "hover:bg-slate-50 transition student-row";
+                    row.dataset.studentId = s.student_id;
+                    row.innerHTML = `
+                        <td class="table-cell font-mono font-bold text-slate-600">${s.student_number}</td>
+                        <td class="table-cell font-bold text-slate-800">${s.name}</td>
+                        <td class="table-cell font-medium text-slate-500">Sem ${s.semester} - Sec ${s.section}</td>
+                        <td class="table-cell text-center">
+                            <div class="inline-flex space-x-4">
+                                <label class="flex items-center space-x-1 cursor-pointer">
+                                    <input type="radio" name="att_${s.student_id}" value="Present" ${presentChecked ? 'checked' : ''} class="text-emerald-600 focus:ring-emerald-500 border-slate-300">
+                                    <span class="text-sm font-semibold text-emerald-600">Present</span>
+                                </label>
+                                <label class="flex items-center space-x-1 cursor-pointer">
+                                    <input type="radio" name="att_${s.student_id}" value="Absent" ${absentChecked ? 'checked' : ''} class="text-rose-600 focus:ring-rose-500 border-slate-300">
+                                    <span class="text-sm font-semibold text-rose-600">Absent</span>
+                                </label>
+                            </div>
+                        </td>
+                    `;
+                    tbody.appendChild(row);
+                });
+            } catch (err) {
+                tbody.innerHTML = `<tr><td colspan="4" class="px-6 py-8 text-center text-rose-500 font-semibold">${err.message}</td></tr>`;
+            }
+        }
+
+        function setAllAttendance(status) {
+            const radios = document.querySelectorAll(`#faculty-grid-tbody input[type="radio"][value="${status}"]`);
+            radios.forEach(r => r.checked = true);
+        }
+
+        async function submitAttendance() {
+            const subjectId = document.getElementById("faculty-subject").value;
+            const date = document.getElementById("faculty-date").value;
+            
+            const rows = document.querySelectorAll("#faculty-grid-tbody .student-row");
+            const records = [];
+            
+            rows.forEach(r => {
+                const studentId = r.dataset.studentId;
+                const status = r.querySelector(`input[name="att_${studentId}"]:checked`).value;
+                records.push({ student_id: studentId, status });
+            });
+            
+            const saveBtn = document.getElementById("save-attendance-btn");
+            saveBtn.disabled = true;
+            saveBtn.innerHTML = `<i class="fas fa-circle-notch animate-spin mr-1"></i> Saving...`;
+            
+            try {
+                await api.post("/attendance", { subject_id: subjectId, date, records });
+                alert("Attendance recorded successfully!");
+                loadStudentAttendanceGrid();
+            } catch (err) {
+                alert("Failed to save: " + err.message);
+            } finally {
+                saveBtn.disabled = false;
+                saveBtn.innerHTML = `<i class="fas fa-save mr-1.5"></i> Save Attendance Logs`;
+            }
+        }
+    </script>
+</body>
+</html>

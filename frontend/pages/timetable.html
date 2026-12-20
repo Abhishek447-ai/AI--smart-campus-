@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Timetable - Smart Campus</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+<body class="bg-slate-50 min-h-screen flex">
+
+    <div id="sidebar-container"></div>
+
+    <div class="main-content flex-1 flex flex-col min-w-0">
+        <div id="header-container"></div>
+
+        <main class="flex-grow p-8 overflow-y-auto">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <!-- Add Entry Form Column (admin only, hidden otherwise via JS) -->
+                <div id="add-entry-card" class="lg:col-span-1 bg-white p-6 rounded-2xl shadow-sm border border-slate-200 h-fit">
+                    <h3 class="font-bold text-slate-800 text-lg mb-4 flex items-center space-x-2">
+                        <i class="fas fa-plus-circle text-indigo-600"></i>
+                        <span>Add Timetable Entry</span>
+                    </h3>
+
+                    <form id="add-entry-form" class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-semibold text-slate-700 mb-1" for="day">Day</label>
+                            <select id="day" required class="form-input">
+                                <option value="">Select Day</option>
+                                <option>Monday</option>
+                                <option>Tuesday</option>
+                                <option>Wednesday</option>
+                                <option>Thursday</option>
+                                <option>Friday</option>
+                                <option>Saturday</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-semibold text-slate-700 mb-1" for="time_slot">Time Slot</label>
+                            <input id="time_slot" type="text" placeholder="e.g. 9:00 - 10:00" required class="form-input">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-semibold text-slate-700 mb-1" for="subject_id">Subject</label>
+                            <select id="subject_id" required class="form-input">
+                                <option value="">Select Subject</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-semibold text-slate-700 mb-1" for="faculty_id">Faculty</label>
+                            <select id="faculty_id" required class="form-input">
+                                <option value="">Select Faculty</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-semibold text-slate-700 mb-1" for="room">Room</label>
+                            <input id="room" type="text" placeholder="e.g. Room 101" required class="form-input">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-semibold text-slate-700 mb-1" for="section">Section</label>
+                            <input id="section" type="text" placeholder="e.g. A" required class="form-input">
+                        </div>
+                        <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2 px-4 rounded-xl shadow transition">
+                            Add Entry
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Timetable List Column -->
+                <div class="lg:col-span-2 bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                    <div class="px-6 py-4 border-b border-slate-200">
+                        <h4 class="font-bold text-slate-800 text-lg flex items-center space-x-2">
+                            <i class="fas fa-calendar-alt text-slate-600"></i>
+                            <span>Class Schedule</span>
+                        </h4>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full">
+                            <thead>
+                                <tr class="bg-slate-50">
+                                    <th class="table-header">Day</th>
+                                    <th class="table-header">Time</th>
+                                    <th class="table-header">Subject</th>
+                                    <th class="table-header">Faculty</th>
+                                    <th class="table-header">Room</th>
+                                    <th class="table-header">Section</th>
+                                    <th class="table-header text-right">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tt-tbody" class="divide-y divide-slate-100">
+                                <!-- Dynamic -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="../js/config.js"></script>
+    <script src="../js/api.js"></script>
+    <script src="../js/auth.js"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            const user = api.getUser();
+            if (user && user.role === 'admin') {
+                loadSubjectsDropdown();
+                loadFacultyDropdown();
+            } else {
+                document.getElementById("add-entry-card").style.display = "none";
+            }
+
+            loadTimetable();
+
+            const form = document.getElementById("add-entry-form");
+            form.addEventListener("submit", async (e) => {
+                e.preventDefault();
+                const body = {
+                    day: document.getElementById("day").value,
+                    time_slot: document.getElementById("time_slot").value.trim(),
+                    subject_id: document.getElementById("subject_id").value,
+                    faculty_id: document.getElementById("faculty_id").value,
+                    room: document.getElementById("room").value.trim(),
+                    section: document.getElementById("section").value.trim()
+                };
+                try {
+                    await api.post("/timetable", body);
+                    form.reset();
+                    loadTimetable();
+                    showToast("Timetable entry added", "success");
+                } catch (err) {
+                    showToast(err.message, "error");
+                }
+            });
+        });
+
+        async function loadSubjectsDropdown() {
+            const select = document.getElementById("subject_id");
+            try {
+                const subs = await api.get("/subjects");
+                subs.forEach(s => {
+                    const opt = document.createElement("option");
+                    opt.value = s.id;
+                    opt.textContent = `${s.code} - ${s.name}`;
+                    select.appendChild(opt);
+                });
+            } catch (err) {
+                console.error("Failed to load subjects:", err);
+            }
+        }
+
+        async function loadFacultyDropdown() {
+            const select = document.getElementById("faculty_id");
+            try {
+                const faculty = await api.get("/faculty");
+                faculty.forEach(f => {
+                    const opt = document.createElement("option");
+                    opt.value = f.id;
+                    opt.textContent = f.name;
+                    select.appendChild(opt);
+                });
+            } catch (err) {
+                console.error("Failed to load faculty:", err);
+            }
+        }
+
+        async function loadTimetable() {
+            const tbody = document.getElementById("tt-tbody");
+            tbody.innerHTML = `<tr><td colspan="7" class="px-6 py-4 text-center text-slate-500">Loading...</td></tr>`;
+
+            try {
+                const entries = await api.get("/timetable");
+                tbody.innerHTML = '';
+
+                if (entries.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="7" class="px-6 py-4 text-center text-slate-500">No timetable entries found.</td></tr>`;
+                    return;
+                }
+
+                const user = api.getUser();
+                entries.forEach(e => {
+                    const row = document.createElement("tr");
+                    row.className = "hover:bg-slate-50 transition";
+                    row.innerHTML = `
+                        <td class="table-cell font-semibold text-slate-800">${e.day}</td>
+                        <td class="table-cell">${e.time_slot}</td>
+                        <td class="table-cell"><span class="font-mono font-bold text-indigo-600">${e.subject_code}</span> ${e.subject_name}</td>
+                        <td class="table-cell">${e.faculty_name}</td>
+                        <td class="table-cell">${e.room}</td>
+                        <td class="table-cell"><span class="bg-slate-100 text-slate-700 border px-2 py-0.5 rounded text-xs">${e.section}</span></td>
+                        <td class="table-cell text-right">
+                            ${user && user.role === 'admin' ? `
+                            <button onclick="deleteEntry('${e.id}')" class="text-rose-600 hover:text-rose-900 font-semibold text-xs border border-rose-100 bg-rose-50 px-2 py-1.5 rounded-lg transition">
+                                <i class="fas fa-trash mr-1"></i>Delete
+                            </button>` : ''}
+                        </td>
+                    `;
+                    tbody.appendChild(row);
+                });
+            } catch (err) {
+                tbody.innerHTML = `<tr><td colspan="7" class="px-6 py-4 text-center text-rose-500 font-semibold">${err.message}</td></tr>`;
+            }
+        }
+
+        async function deleteEntry(id) {
+            if (!confirm("Delete this timetable entry?")) return;
+            try {
+                await api.delete(`/timetable/${id}`);
+                loadTimetable();
+                showToast("Entry deleted", "success");
+            } catch (err) {
+                showToast(err.message, "error");
+            }
+        }
+    </script>
+</body>
+</html>

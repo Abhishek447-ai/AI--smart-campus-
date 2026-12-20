@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Marks Entry & Grades - Smart Campus</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+<body class="bg-slate-50 min-h-screen flex">
+
+    <!-- Sidebar Container -->
+    <div id="sidebar-container"></div>
+
+    <!-- Main Content Container -->
+    <div class="main-content flex-1 flex flex-col min-w-0">
+        <!-- Header Container -->
+        <div id="header-container"></div>
+
+        <!-- Main Body -->
+        <main class="flex-grow p-8 overflow-y-auto">
+
+            <!-- 1. STUDENT VIEW PANEL -->
+            <div id="student-view" class="hidden space-y-6">
+                <!-- KPI Card summary -->
+                <div class="max-w-md bg-white p-6 rounded-2xl shadow-sm border border-slate-200 flex items-center justify-between">
+                    <div>
+                        <span class="text-sm font-semibold text-slate-500 uppercase">My Cumulative Average Marks</span>
+                        <h3 id="student-avg-marks" class="text-3xl font-extrabold text-slate-800 mt-1">--</h3>
+                    </div>
+                    <div class="bg-purple-50 text-purple-600 p-4 rounded-xl">
+                        <i class="fas fa-award text-2xl"></i>
+                    </div>
+                </div>
+
+                <!-- Marks Table -->
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                    <div class="px-6 py-4 border-b border-slate-200 bg-slate-50">
+                        <h4 class="font-bold text-slate-800 text-base">Academic Scorecard Registry</h4>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full">
+                            <thead>
+                                <tr class="bg-slate-50">
+                                    <th class="table-header">Subject Code</th>
+                                    <th class="table-header">Subject Name</th>
+                                    <th class="table-header">Exam Type</th>
+                                    <th class="table-header">Marks Obtained</th>
+                                    <th class="table-header">Max Marks</th>
+                                    <th class="table-header">Percentage</th>
+                                </tr>
+                            </thead>
+                            <tbody id="student-marks-tbody" class="divide-y divide-slate-100">
+                                <!-- Dynamic -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. FACULTY VIEW PANEL -->
+            <div id="faculty-view" class="hidden space-y-6">
+                <!-- Selection Filters Form -->
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                    <h3 class="font-bold text-slate-800 text-base mb-4 flex items-center space-x-2">
+                        <i class="fas fa-filter text-indigo-500"></i>
+                        <span>Select Subject & Exam Details</span>
+                    </h3>
+                    <form id="load-marks-form" class="grid grid-cols-1 sm:grid-cols-4 gap-4 items-end">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1" for="faculty-subject">Subject</label>
+                            <select id="faculty-subject" required class="form-input text-sm">
+                                <option value="">Select Subject</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1" for="faculty-exam">Exam Type</label>
+                            <select id="faculty-exam" required class="form-input text-sm">
+                                <option value="">Select Exam</option>
+                                <option value="Midterm">Midterm Exam</option>
+                                <option value="Quiz 1">Quiz 1</option>
+                                <option value="Quiz 2">Quiz 2</option>
+                                <option value="Final">Final Exam</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1" for="faculty-section">Section (Optional)</label>
+                            <select id="faculty-section" class="form-input text-sm">
+                                <option value="">All Sections</option>
+                                <option value="A">Section A</option>
+                                <option value="B">Section B</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 px-4 rounded-xl shadow transition text-sm flex items-center justify-center space-x-2">
+                            <i class="fas fa-search"></i>
+                            <span>Load Class sheet</span>
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Marks Table Sheet Card -->
+                <div id="marks-list-card" class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden hidden">
+                    <div class="px-6 py-4 border-b border-slate-200 bg-slate-50 flex items-center justify-between flex-wrap gap-2">
+                        <h4 class="font-bold text-slate-800 text-base">Class Score Sheet</h4>
+                        <div class="flex items-center space-x-2">
+                            <label class="text-xs font-bold text-slate-500 uppercase tracking-wider" for="global-max-marks">Global Max Marks:</label>
+                            <input id="global-max-marks" type="number" min="1" value="100" onchange="updateAllMaxMarks()" class="w-20 px-2 py-1 text-xs border rounded-lg focus:outline-none focus:ring-1 focus:ring-indigo-500 text-center">
+                        </div>
+                    </div>
+                    
+                    <div class="overflow-x-auto">
+                        <table class="w-full">
+                            <thead>
+                                <tr class="bg-slate-50">
+                                    <th class="table-header">Student ID</th>
+                                    <th class="table-header">Name</th>
+                                    <th class="table-header">Sem / Sec</th>
+                                    <th class="table-header text-center">Marks Obtained</th>
+                                    <th class="table-header text-center">Max Marks</th>
+                                </tr>
+                            </thead>
+                            <tbody id="faculty-marks-tbody" class="divide-y divide-slate-100">
+                                <!-- Dynamic -->
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="p-6 border-t border-slate-100 flex justify-end">
+                        <button id="save-marks-btn" onclick="submitMarks()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 px-6 rounded-xl shadow transition text-sm">
+                            <i class="fas fa-save mr-1.5"></i> Save Score Sheets
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- Core Scripts -->
+    <script src="../js/config.js"></script>
+    <script src="../js/api.js"></script>
+    <script src="../js/auth.js"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            const user = api.getUser();
+            if (!user) return;
+
+            if (user.role === 'student') {
+                document.getElementById("student-view").classList.remove("hidden");
+                loadStudentMarks();
+            } else {
+                document.getElementById("faculty-view").classList.remove("hidden");
+                loadFacultyFilters(user);
+                
+                document.getElementById("load-marks-form").addEventListener("submit", (e) => {
+                    e.preventDefault();
+                    loadStudentMarksGrid();
+                });
+            }
+        });
+
+        // --- STUDENT VIEW LOGIC ---
+        async function loadStudentMarks() {
+            const tbody = document.getElementById("student-marks-tbody");
+            tbody.innerHTML = `<tr><td colspan="6" class="px-6 py-8 text-center text-slate-500">Loading grade sheets...</td></tr>`;
+            
+            try {
+                const marks = await api.get("/marks");
+                tbody.innerHTML = '';
+                
+                if (marks.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="6" class="px-6 py-8 text-center text-slate-500">No marks entered for your profile.</td></tr>`;
+                    document.getElementById("student-avg-marks").textContent = "--";
+                    return;
+                }
+                
+                let sumObtained = 0;
+                let sumMax = 0;
+                
+                marks.forEach(m => {
+                    sumObtained += m.marks_obtained;
+                    sumMax += m.max_marks;
+                    
+                    const row = document.createElement("tr");
+                    row.className = "hover:bg-slate-50 transition";
+                    row.innerHTML = `
+                        <td class="table-cell font-mono font-bold text-indigo-600">${m.subject_code}</td>
+                        <td class="table-cell font-semibold text-slate-800">${m.subject_name}</td>
+                        <td class="table-cell font-medium text-slate-500">${m.exam_type}</td>
+                        <td class="table-cell font-bold text-slate-700">${m.marks_obtained}</td>
+                        <td class="table-cell font-semibold text-slate-400">${m.max_marks}</td>
+                        <td class="table-cell font-bold ${m.percentage >= 50 ? 'text-slate-800' : 'text-rose-600'}">${m.percentage}%</td>
+                    `;
+                    tbody.appendChild(row);
+                });
+                
+                const avg = sumMax > 0 ? Math.round((sumObtained / sumMax * 100)) : 0;
+                document.getElementById("student-avg-marks").textContent = avg + "%";
+                
+            } catch (err) {
+                tbody.innerHTML = `<tr><td colspan="6" class="px-6 py-8 text-center text-rose-500 font-semibold">${err.message}</td></tr>`;
+            }
+        }
+
+        // --- FACULTY VIEW LOGIC ---
+        async function loadFacultyFilters(user) {
+            const select = document.getElementById("faculty-subject");
+            try {
+                let subjects = [];
+                if (user.role === 'admin') {
+                    subjects = await api.get("/subjects");
+                } else {
+                    const profile = await api.get(`/faculty/${user.id}`);
+                    subjects = profile.assigned_subjects;
+                }
+                
+                subjects.forEach(s => {
+                    const opt = document.createElement("option");
+                    opt.value = s.id;
+                    opt.textContent = `${s.name} (${s.code})`;
+                    select.appendChild(opt);
+                });
+            } catch (err) {
+                console.error("Failed to load filter subjects:", err);
+            }
+        }
+
+        async function loadStudentMarksGrid() {
+            const subjectId = document.getElementById("faculty-subject").value;
+            const examType = document.getElementById("faculty-exam").value;
+            const section = document.getElementById("faculty-section").value;
+            
+            const tbody = document.getElementById("faculty-marks-tbody");
+            tbody.innerHTML = `<tr><td colspan="5" class="px-6 py-8 text-center text-slate-500">Loading student registry...</td></tr>`;
+            
+            document.getElementById("marks-list-card").classList.remove("hidden");
+            
+            try {
+                let url = `/marks?subject_id=${subjectId}&exam_type=${examType}`;
+                if (section) url += `&section=${section}`;
+                
+                const list = await api.get(url);
+                tbody.innerHTML = '';
+                
+                if (list.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="5" class="px-6 py-8 text-center text-slate-500">No students registered in this department/section.</td></tr>`;
+                    document.getElementById("save-marks-btn").disabled = true;
+                    return;
+                }
+                
+                document.getElementById("save-marks-btn").disabled = false;
+                
+                // Get global max marks default value
+                const defaultMax = document.getElementById("global-max-marks").value || 100;
+                
+                list.forEach(s => {
+                    // Default values
+                    const marksObtained = s.marks_obtained !== null ? s.marks_obtained : '';
+                    const maxMarks = s.max_marks !== null ? s.max_marks : defaultMax;
+                    
+                    const row = document.createElement("tr");
+                    row.className = "hover:bg-slate-50 transition student-row";
+                    row.dataset.studentId = s.student_id;
+                    row.innerHTML = `
+                        <td class="table-cell font-mono font-bold text-slate-600">${s.student_number}</td>
+                        <td class="table-cell font-bold text-slate-800">${s.name}</td>
+                        <td class="table-cell font-medium text-slate-500">Sem ${s.semester} - Sec ${s.section}</td>
+                        <td class="table-cell text-center">
+                            <input type="number" min="0" value="${marksObtained}" step="0.5" placeholder="e.g. 85" required 
+                                   class="w-32 px-3 py-1.5 border border-slate-350 rounded-lg text-center focus:outline-none focus:ring-1 focus:ring-indigo-500 marks-obtained-input">
+                        </td>
+                        <td class="table-cell text-center">
+                            <input type="number" min="1" value="${maxMarks}" placeholder="e.g. 100" required 
+                                   class="w-32 px-3 py-1.5 border border-slate-350 rounded-lg text-center bg-slate-50 max-marks-input">
+                        </td>
+                    `;
+                    tbody.appendChild(row);
+                });
+            } catch (err) {
+                tbody.innerHTML = `<tr><td colspan="5" class="px-6 py-8 text-center text-rose-500 font-semibold">${err.message}</td></tr>`;
+            }
+        }
+
+        function updateAllMaxMarks() {
+            const val = document.getElementById("global-max-marks").value;
+            const maxInputs = document.querySelectorAll("#faculty-marks-tbody .max-marks-input");
+            maxInputs.forEach(i => i.value = val);
+        }
+
+        async function submitMarks() {
+            const subjectId = document.getElementById("faculty-subject").value;
+            const examType = document.getElementById("faculty-exam").value;
+            
+            const rows = document.querySelectorAll("#faculty-marks-tbody .student-row");
+            const records = [];
+            
+            let hasErrors = false;
+            
+            rows.forEach(r => {
+                const studentId = r.dataset.studentId;
+                const marksObtainedVal = r.querySelector(".marks-obtained-input").value;
+                const maxMarksVal = r.querySelector(".max-marks-input").value;
+                
+                if (marksObtainedVal === '') return; // Skip empty rows
+                
+                const obtained = parseFloat(marksObtainedVal);
+                const max = parseFloat(maxMarksVal);
+                
+                if (obtained > max) {
+                    alert("Obtained marks cannot exceed maximum marks!");
+                    hasErrors = true;
+                    return;
+                }
+                
+                records.push({
+                    student_id: studentId,
+                    marks_obtained: obtained,
+                    max_marks: max
+                });
+            });
+            
+            if (hasErrors) return;
+            
+            if (records.length === 0) {
+                alert("Please enter marks for at least one student.");
+                return;
+            }
+            
+            const saveBtn = document.getElementById("save-marks-btn");
+            saveBtn.disabled = true;
+            saveBtn.innerHTML = `<i class="fas fa-circle-notch animate-spin mr-1"></i> Saving...`;
+            
+            try {
+                await api.post("/marks", { subject_id: subjectId, exam_type: examType, records });
+                alert("Score sheet recorded successfully!");
+                loadStudentMarksGrid();
+            } catch (err) {
+                alert("Failed to save marks: " + err.message);
+            } finally {
+                saveBtn.disabled = false;
+                saveBtn.innerHTML = `<i class="fas fa-save mr-1.5"></i> Save Score Sheets`;
+            }
+        }
+    </script>
+</body>
+</html>

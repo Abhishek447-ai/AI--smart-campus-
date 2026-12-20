@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Dashboard - Smart Campus</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+<body class="bg-slate-50 min-h-screen flex">
+
+    <!-- Sidebar Container -->
+    <div id="sidebar-container"></div>
+
+    <!-- Main Content Container -->
+    <div class="main-content flex-1 flex flex-col min-w-0">
+        <!-- Header Container -->
+        <div id="header-container"></div>
+
+        <!-- Main Body -->
+        <main class="flex-grow p-8 overflow-y-auto">
+            <!-- Profile Card & Stats Grid -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-8">
+                <!-- Profile details -->
+                <div class="lg:col-span-1 bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                    <div class="flex flex-col items-center border-b border-slate-100 pb-6 mb-6">
+                        <div class="h-20 w-20 bg-indigo-600 rounded-full flex items-center justify-center text-white text-3xl font-extrabold shadow-md mb-4" id="profile-avatar">
+                            --
+                        </div>
+                        <h3 id="profile-name" class="text-xl font-bold text-slate-800">--</h3>
+                        <span id="profile-role" class="text-xs font-semibold uppercase tracking-wider text-indigo-600 bg-indigo-50 border border-indigo-100 px-2.5 py-0.5 rounded-full mt-1.5">Student</span>
+                    </div>
+                    
+                    <div class="space-y-4 text-sm text-slate-700">
+                        <div class="flex justify-between py-1 border-b border-slate-50"><span class="font-semibold text-slate-400">Student ID</span><span class="font-bold text-slate-800" id="profile-id">--</span></div>
+                        <div class="flex justify-between py-1 border-b border-slate-50"><span class="font-semibold text-slate-400">Department</span><span class="font-bold text-slate-800" id="profile-dept">--</span></div>
+                        <div class="flex justify-between py-1 border-b border-slate-50"><span class="font-semibold text-slate-400">Course</span><span class="font-bold text-slate-800" id="profile-course">--</span></div>
+                        <div class="flex justify-between py-1 border-b border-slate-50"><span class="font-semibold text-slate-400">Semester / Section</span><span class="font-bold text-slate-800" id="profile-sem-sec">--</span></div>
+                        <div class="flex justify-between py-1 border-b border-slate-50"><span class="font-semibold text-slate-400">Email</span><span class="font-bold text-slate-800" id="profile-email">--</span></div>
+                        <div class="flex justify-between py-1"><span class="font-semibold text-slate-400">Phone</span><span class="font-bold text-slate-800" id="profile-phone">--</span></div>
+                    </div>
+                </div>
+
+                <!-- Academic statistics and performance overview -->
+                <div class="lg:col-span-2 flex flex-col justify-between">
+                    <!-- KPI Cards inside subgrid -->
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+                        <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 flex items-center justify-between">
+                            <div>
+                                <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">My Attendance</span>
+                                <h4 id="my-attendance-kpi" class="text-2xl font-extrabold text-slate-800 mt-1">--</h4>
+                            </div>
+                            <div class="bg-amber-50 text-amber-600 p-3 rounded-lg"><i class="fas fa-calendar-alt text-xl"></i></div>
+                        </div>
+
+                        <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 flex items-center justify-between">
+                            <div>
+                                <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Average Score</span>
+                                <h4 id="my-marks-kpi" class="text-2xl font-extrabold text-slate-800 mt-1">--</h4>
+                            </div>
+                            <div class="bg-purple-50 text-purple-600 p-3 rounded-lg"><i class="fas fa-graduation-cap text-xl"></i></div>
+                        </div>
+
+                        <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 flex items-center justify-between">
+                            <div>
+                                <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Subject Count</span>
+                                <h4 id="my-subjects-kpi" class="text-2xl font-extrabold text-slate-800 mt-1">--</h4>
+                            </div>
+                            <div class="bg-indigo-50 text-indigo-600 p-3 rounded-lg"><i class="fas fa-book text-xl"></i></div>
+                        </div>
+                    </div>
+
+                    <!-- Small Chart View -->
+                    <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 flex-grow relative h-64 lg:h-auto">
+                        <h4 class="font-bold text-slate-800 text-sm mb-4 uppercase tracking-wider flex items-center space-x-2">
+                            <i class="fas fa-chart-bar text-indigo-500"></i>
+                            <span>Performance Overview (Attendance & Marks)</span>
+                        </h4>
+                        <div class="relative h-48 lg:h-56">
+                            <canvas id="student-overview-chart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Subject-wise Attendance & Marks Tables -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <!-- Attendance Status Table -->
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                    <div class="px-6 py-4 border-b border-slate-200 bg-slate-50">
+                        <h4 class="font-bold text-slate-800 text-base flex items-center space-x-2">
+                            <i class="fas fa-calendar-check text-amber-500"></i>
+                            <span>Subject-Wise Attendance</span>
+                        </h4>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full">
+                            <thead>
+                                <tr class="bg-slate-50">
+                                    <th class="table-header">Code</th>
+                                    <th class="table-header">Subject</th>
+                                    <th class="table-header">Present/Total</th>
+                                    <th class="table-header">Percentage</th>
+                                    <th class="table-header">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="attendance-tbody" class="divide-y divide-slate-100">
+                                <!-- Dynamic -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Marks Status Table -->
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                    <div class="px-6 py-4 border-b border-slate-200 bg-slate-50">
+                        <h4 class="font-bold text-slate-800 text-base flex items-center space-x-2">
+                            <i class="fas fa-poll text-purple-500"></i>
+                            <span>Academic Marks Profile</span>
+                        </h4>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full">
+                            <thead>
+                                <tr class="bg-slate-50">
+                                    <th class="table-header">Code</th>
+                                    <th class="table-header">Subject</th>
+                                    <th class="table-header">Exam Type</th>
+                                    <th class="table-header">Score Obtained</th>
+                                    <th class="table-header">Percentage</th>
+                                </tr>
+                            </thead>
+                            <tbody id="marks-tbody" class="divide-y divide-slate-100">
+                                <!-- Dynamic -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Core Scripts -->
+    <script src="../js/config.js"></script>
+    <script src="../js/api.js"></script>
+    <script src="../js/auth.js"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", async () => {
+            try {
+                // 1. Fetch Profile info
+                const user = api.getUser();
+                const profile = await api.get(`/students/${user.id}`);
+                
+                // Populate profile section
+                document.getElementById("profile-avatar").textContent = profile.name.charAt(0);
+                document.getElementById("profile-name").textContent = profile.name;
+                document.getElementById("profile-id").textContent = profile.student_id;
+                document.getElementById("profile-dept").textContent = profile.department_name;
+                document.getElementById("profile-course").textContent = profile.course;
+                document.getElementById("profile-sem-sec").textContent = `Sem ${profile.semester} - Sec ${profile.section}`;
+                document.getElementById("profile-email").textContent = profile.email;
+                document.getElementById("profile-phone").textContent = profile.phone;
+                
+                // 2. Fetch Attendance
+                const attendanceData = await api.get("/attendance");
+                
+                // 3. Fetch Marks
+                const marksData = await api.get("/marks");
+                
+                // Calculate KPIs
+                // Attendance KPI
+                let overallPresent = 0;
+                let overallTotal = 0;
+                const attendanceTbody = document.getElementById("attendance-tbody");
+                attendanceTbody.innerHTML = '';
+                
+                if (attendanceData.summary.length === 0) {
+                    attendanceTbody.innerHTML = `<tr><td colspan="5" class="px-6 py-4 text-center text-slate-500">No attendance records found.</td></tr>`;
+                } else {
+                    attendanceData.summary.forEach(s => {
+                        overallPresent += s.present;
+                        overallTotal += s.total;
+                        
+                        const isAtRisk = s.percentage < 75;
+                        const statusText = isAtRisk ? "At Risk" : "Normal";
+                        const statusClass = isAtRisk ? "bg-rose-50 text-rose-700 border-rose-200" : "bg-emerald-50 text-emerald-700 border-emerald-200";
+                        
+                        const row = document.createElement("tr");
+                        row.className = "hover:bg-slate-50 transition";
+                        row.innerHTML = `
+                            <td class="table-cell font-mono font-semibold text-slate-600">${s.subject_code}</td>
+                            <td class="table-cell font-bold text-slate-800">${s.subject_name}</td>
+                            <td class="table-cell">${s.present}/${s.total}</td>
+                            <td class="table-cell font-bold ${isAtRisk ? 'text-rose-600' : 'text-slate-800'}">${s.percentage}%</td>
+                            <td class="table-cell">
+                                <span class="px-2 py-0.5 text-xs font-semibold rounded-full border ${statusClass}">${statusText}</span>
+                            </td>
+                        `;
+                        attendanceTbody.appendChild(row);
+                    });
+                }
+                
+                const overallAttendancePct = overallTotal > 0 ? round((overallPresent / overallTotal * 100), 1) : 0;
+                document.getElementById("my-attendance-kpi").textContent = overallAttendancePct > 0 ? overallAttendancePct + "%" : "--";
+                
+                // Marks KPI
+                let sumMarksObtained = 0;
+                let sumMaxMarks = 0;
+                const marksTbody = document.getElementById("marks-tbody");
+                marksTbody.innerHTML = '';
+                
+                if (marksData.length === 0) {
+                    marksTbody.innerHTML = `<tr><td colspan="5" class="px-6 py-4 text-center text-slate-500">No exam marks entered yet.</td></tr>`;
+                } else {
+                    marksData.forEach(m => {
+                        sumMarksObtained += m.marks_obtained;
+                        sumMaxMarks += m.max_marks;
+                        
+                        const row = document.createElement("tr");
+                        row.className = "hover:bg-slate-50 transition";
+                        row.innerHTML = `
+                            <td class="table-cell font-mono font-semibold text-slate-600">${m.subject_code}</td>
+                            <td class="table-cell font-bold text-slate-800">${m.subject_name}</td>
+                            <td class="table-cell font-medium text-slate-500">${m.exam_type}</td>
+                            <td class="table-cell font-semibold text-slate-700">${m.marks_obtained} / ${m.max_marks}</td>
+                            <td class="table-cell font-bold text-slate-800">${m.percentage}%</td>
+                        `;
+                        marksTbody.appendChild(row);
+                    });
+                }
+                
+                const overallMarksPct = sumMaxMarks > 0 ? round((sumMarksObtained / sumMaxMarks * 100), 1) : 0;
+                document.getElementById("my-marks-kpi").textContent = overallMarksPct > 0 ? overallMarksPct + "%" : "--";
+                
+                // Subject count
+                document.getElementById("my-subjects-kpi").textContent = attendanceData.summary.length;
+                
+                // Helper round function
+                function round(value, decimals) {
+                    return Number(Math.round(value + 'e' + decimals) + 'e-' + decimals);
+                }
+                
+                // Render Graph (Overview)
+                const chartLabels = attendanceData.summary.map(s => s.subject_code);
+                const chartAttendanceData = attendanceData.summary.map(s => s.percentage);
+                // Map midterm grades for each subject
+                const chartMarksData = attendanceData.summary.map(s => {
+                    const match = marksData.find(m => m.subject_id === s.subject_id && m.exam_type === 'Midterm');
+                    return match ? match.percentage : 0;
+                });
+                
+                new Chart(document.getElementById("student-overview-chart"), {
+                    type: 'bar',
+                    data: {
+                        labels: chartLabels,
+                        datasets: [
+                            {
+                                label: 'Attendance %',
+                                data: chartAttendanceData,
+                                backgroundColor: '#f59e0b', // amber-500
+                                borderRadius: 6,
+                                barThickness: 16
+                            },
+                            {
+                                label: 'Midterm Marks %',
+                                data: chartMarksData,
+                                backgroundColor: '#8b5cf6', // purple-500
+                                borderRadius: 6,
+                                barThickness: 16
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { position: 'top' }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                max: 100,
+                                ticks: {
+                                    callback: function(value) { return value + "%"; }
+                                }
+                            }
+                        }
+                    }
+                });
+                
+            } catch (err) {
+                console.error("Failed to load student dashboard:", err);
+            }
+        });
+    </script>
+</body>
+</html>

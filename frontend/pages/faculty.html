@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Faculty - Smart Campus</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+<body class="bg-slate-50 min-h-screen flex">
+
+    <!-- Sidebar Container -->
+    <div id="sidebar-container"></div>
+
+    <!-- Main Content Container -->
+    <div class="main-content flex-1 flex flex-col min-w-0">
+        <!-- Header Container -->
+        <div id="header-container"></div>
+
+        <!-- Main Body -->
+        <main class="flex-grow p-8 overflow-y-auto">
+            <!-- Header Title and Register Action -->
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 mb-6 flex items-center justify-between">
+                <h3 class="font-bold text-slate-800 text-lg">Faculty Registry</h3>
+                <button onclick="openAddModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2 px-5 rounded-xl shadow flex items-center space-x-2 transition text-sm">
+                    <i class="fas fa-plus"></i>
+                    <span>Register Faculty</span>
+                </button>
+            </div>
+
+            <!-- Faculty Table -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full border-collapse">
+                        <thead>
+                            <tr class="bg-slate-50">
+                                <th class="table-header">Faculty ID</th>
+                                <th class="table-header">Name</th>
+                                <th class="table-header">Department</th>
+                                <th class="table-header">Assigned Subjects</th>
+                                <th class="table-header">Contact</th>
+                                <th class="table-header text-right">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="faculty-tbody" class="divide-y divide-slate-100">
+                            <!-- Dynamic -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- ADD MODAL -->
+    <div id="add-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-2xl max-w-xl w-full shadow-2xl overflow-hidden border border-slate-200">
+            <div class="bg-slate-900 text-white px-6 py-4 flex justify-between items-center">
+                <h3 class="font-bold text-lg"><i class="fas fa-user-plus mr-2 text-indigo-400"></i>Register Faculty Profile</h3>
+                <button onclick="closeModal('add-modal')" class="text-slate-400 hover:text-white"><i class="fas fa-times"></i></button>
+            </div>
+            <form id="add-faculty-form" class="p-6 space-y-4">
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1" for="add-id">Faculty ID</label>
+                        <input id="add-id" type="text" placeholder="F101" required class="form-input">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1" for="add-name">Full Name</label>
+                        <input id="add-name" type="text" placeholder="Dr. Ramesh Kumar" required class="form-input">
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1" for="add-email">Email Address</label>
+                        <input id="add-email" type="email" placeholder="faculty@smartcampus.com" required class="form-input">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1" for="add-phone">Phone Number</label>
+                        <input id="add-phone" type="text" placeholder="9876543210" required class="form-input">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1" for="add-department">Department</label>
+                    <select id="add-department" required class="form-input">
+                        <option value="">Select Department</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Assign Subjects</label>
+                    <div id="add-subjects-checkboxes" class="border rounded-xl p-3 bg-slate-50 max-h-40 overflow-y-auto space-y-2 text-sm text-slate-700">
+                        <!-- Checklist Injected Dynamically -->
+                    </div>
+                </div>
+                <div class="bg-indigo-50 border border-indigo-100 rounded-xl p-3 text-xs text-indigo-700">
+                    <i class="fas fa-info-circle mr-1"></i> Faculty accounts are created with a default password of <code class="font-bold">Faculty@123</code>.
+                </div>
+                <div class="pt-4 flex space-x-3 justify-end border-t border-slate-100">
+                    <button type="button" onclick="closeModal('add-modal')" class="px-5 py-2 text-slate-600 hover:bg-slate-100 rounded-xl font-semibold transition text-sm">Cancel</button>
+                    <button type="submit" class="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-semibold shadow transition text-sm">Register Faculty</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- EDIT MODAL -->
+    <div id="edit-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-2xl max-w-xl w-full shadow-2xl overflow-hidden border border-slate-200">
+            <div class="bg-slate-900 text-white px-6 py-4 flex justify-between items-center">
+                <h3 class="font-bold text-lg"><i class="fas fa-edit mr-2 text-amber-400"></i>Modify Faculty Profile</h3>
+                <button onclick="closeModal('edit-modal')" class="text-slate-400 hover:text-white"><i class="fas fa-times"></i></button>
+            </div>
+            <form id="edit-faculty-form" class="p-6 space-y-4">
+                <input type="hidden" id="edit-mongo-id">
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Faculty ID (ReadOnly)</label>
+                        <input id="edit-id" type="text" readonly class="form-input bg-slate-100 text-slate-400 cursor-not-allowed">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1" for="edit-name">Full Name</label>
+                        <input id="edit-name" type="text" required class="form-input">
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1" for="edit-email">Email Address</label>
+                        <input id="edit-email" type="email" required class="form-input">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1" for="edit-phone">Phone Number</label>
+                        <input id="edit-phone" type="text" required class="form-input">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1" for="edit-department">Department</label>
+                    <select id="edit-department" required class="form-input">
+                        <!-- Options -->
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Modify Assigned Subjects</label>
+                    <div id="edit-subjects-checkboxes" class="border rounded-xl p-3 bg-slate-50 max-h-40 overflow-y-auto space-y-2 text-sm text-slate-700">
+                        <!-- Checklist Injected Dynamically -->
+                    </div>
+                </div>
+                <div class="pt-4 flex space-x-3 justify-end border-t border-slate-100">
+                    <button type="button" onclick="closeModal('edit-modal')" class="px-5 py-2 text-slate-600 hover:bg-slate-100 rounded-xl font-semibold transition text-sm">Cancel</button>
+                    <button type="submit" class="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-semibold shadow transition text-sm">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Core Scripts -->
+    <script src="../js/config.js"></script>
+    <script src="../js/api.js"></script>
+    <script src="../js/auth.js"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            loadFaculty();
+            loadFormData();
+            
+            // Create submit
+            document.getElementById("add-faculty-form").addEventListener("submit", async (e) => {
+                e.preventDefault();
+                
+                // Get checked subjects
+                const checkboxes = document.querySelectorAll("#add-subjects-checkboxes input[type='checkbox']:checked");
+                const assigned_subjects = Array.from(checkboxes).map(cb => cb.value);
+                
+                const payload = {
+                    faculty_id: document.getElementById("add-id").value.trim(),
+                    name: document.getElementById("add-name").value.trim(),
+                    email: document.getElementById("add-email").value.trim(),
+                    phone: document.getElementById("add-phone").value.trim(),
+                    department_id: document.getElementById("add-department").value,
+                    assigned_subjects: assigned_subjects
+                };
+                
+                try {
+                    await api.post("/faculty", payload);
+                    closeModal("add-modal");
+                    document.getElementById("add-faculty-form").reset();
+                    loadFaculty();
+                } catch (err) {
+                    alert(err.message);
+                }
+            });
+            
+            // Edit submit
+            document.getElementById("edit-faculty-form").addEventListener("submit", async (e) => {
+                e.preventDefault();
+                const id = document.getElementById("edit-mongo-id").value;
+                
+                // Get checked subjects
+                const checkboxes = document.querySelectorAll("#edit-subjects-checkboxes input[type='checkbox']:checked");
+                const assigned_subjects = Array.from(checkboxes).map(cb => cb.value);
+                
+                const payload = {
+                    name: document.getElementById("edit-name").value.trim(),
+                    email: document.getElementById("edit-email").value.trim(),
+                    phone: document.getElementById("edit-phone").value.trim(),
+                    department_id: document.getElementById("edit-department").value,
+                    assigned_subjects: assigned_subjects
+                };
+                
+                try {
+                    await api.put(`/faculty/${id}`, payload);
+                    closeModal("edit-modal");
+                    loadFaculty();
+                } catch (err) {
+                    alert(err.message);
+                }
+            });
+        });
+
+        let allSubjects = [];
+
+        async function loadFormData() {
+            try {
+                // Fetch Departments
+                const depts = await api.get("/departments");
+                const addSelect = document.getElementById("add-department");
+                const editSelect = document.getElementById("edit-department");
+                
+                depts.forEach(d => {
+                    const opt = document.createElement("option");
+                    opt.value = d.id;
+                    opt.textContent = `${d.name} (${d.code})`;
+                    addSelect.appendChild(opt);
+                    editSelect.appendChild(opt.cloneNode(true));
+                });
+                
+                // Fetch Subjects
+                allSubjects = await api.get("/subjects");
+                populateSubjectsCheckboxes("add-subjects-checkboxes", []);
+            } catch (err) {
+                console.error("Failed to load options data:", err);
+            }
+        }
+
+        function populateSubjectsCheckboxes(containerId, checkedIds) {
+            const container = document.getElementById(containerId);
+            container.innerHTML = '';
+            
+            if (allSubjects.length === 0) {
+                container.innerHTML = `<span class="text-xs text-slate-400">No subjects found. Create subjects first.</span>`;
+                return;
+            }
+            
+            allSubjects.forEach(s => {
+                const label = document.createElement("label");
+                label.className = "flex items-center space-x-2 cursor-pointer py-0.5 hover:text-indigo-600 transition";
+                const isChecked = checkedIds.includes(s.id);
+                label.innerHTML = `
+                    <input type="checkbox" value="${s.id}" ${isChecked ? 'checked' : ''} class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                    <span class="text-xs font-mono font-semibold text-slate-500">[${s.code}]</span>
+                    <span>${s.name}</span>
+                `;
+                container.appendChild(label);
+            });
+        }
+
+        async function loadFaculty() {
+            const tbody = document.getElementById("faculty-tbody");
+            tbody.innerHTML = `<tr><td colspan="6" class="px-6 py-8 text-center text-slate-500">Loading faculty registry...</td></tr>`;
+            
+            try {
+                const faculty = await api.get("/faculty");
+                tbody.innerHTML = '';
+                
+                if (faculty.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="6" class="px-6 py-8 text-center text-slate-500">No faculty members found.</td></tr>`;
+                    return;
+                }
+                
+                faculty.forEach(f => {
+                    // Build subjects pills
+                    let subPills = f.assigned_subjects.map(s => `
+                        <span class="bg-indigo-50 text-indigo-700 border border-indigo-100 font-mono text-xs font-semibold px-2 py-0.5 rounded">
+                            ${s.code}
+                        </span>
+                    `).join(" ");
+                    if (!subPills) subPills = `<span class="text-slate-400 text-xs italic">None</span>`;
+                    
+                    const row = document.createElement("tr");
+                    row.className = "hover:bg-slate-50 transition";
+                    row.innerHTML = `
+                        <td class="table-cell font-mono font-bold text-indigo-600">${f.faculty_id}</td>
+                        <td class="table-cell font-bold text-slate-800">${f.name}</td>
+                        <td class="table-cell"><span class="bg-slate-100 text-slate-700 px-2 py-0.5 rounded text-xs border">${f.department_name}</span></td>
+                        <td class="table-cell"><div class="flex flex-wrap gap-1.5 max-w-xs">${subPills}</div></td>
+                        <td class="table-cell text-xs">
+                            <div><i class="fas fa-envelope mr-1 text-slate-400"></i> ${f.email}</div>
+                            <div class="mt-0.5"><i class="fas fa-phone mr-1 text-slate-400"></i> ${f.phone}</div>
+                        </td>
+                        <td class="table-cell text-right">
+                            <div class="flex space-x-2 justify-end">
+                                <button onclick="openEditModal('${f.id}')" class="text-amber-600 hover:text-amber-900 border border-amber-100 bg-amber-50 px-2 py-1.5 rounded-lg text-xs font-semibold transition">
+                                    <i class="fas fa-edit"></i> Edit
+                                </button>
+                                <button onclick="deleteFaculty('${f.id}')" class="text-rose-600 hover:text-rose-900 border border-rose-100 bg-rose-50 px-2 py-1.5 rounded-lg text-xs font-semibold transition">
+                                    <i class="fas fa-trash"></i> Delete
+                                </button>
+                            </div>
+                        </td>
+                    `;
+                    tbody.appendChild(row);
+                });
+            } catch (err) {
+                tbody.innerHTML = `<tr><td colspan="6" class="px-6 py-8 text-center text-rose-500 font-semibold">${err.message}</td></tr>`;
+            }
+        }
+
+        function openAddModal() {
+            populateSubjectsCheckboxes("add-subjects-checkboxes", []);
+            openModal("add-modal");
+        }
+
+        async function openEditModal(id) {
+            try {
+                const f = await api.get(`/faculty/${id}`);
+                document.getElementById("edit-mongo-id").value = f.id;
+                document.getElementById("edit-id").value = f.faculty_id;
+                document.getElementById("edit-name").value = f.name;
+                document.getElementById("edit-email").value = f.email;
+                document.getElementById("edit-phone").value = f.phone;
+                document.getElementById("edit-department").value = f.department_id;
+                
+                // Get list of checked subject IDs
+                const checkedIds = f.assigned_subjects.map(s => s.id);
+                populateSubjectsCheckboxes("edit-subjects-checkboxes", checkedIds);
+                
+                openModal('edit-modal');
+            } catch (err) {
+                alert("Failed to load faculty profile: " + err.message);
+            }
+        }
+
+        async function deleteFaculty(id) {
+            if (!confirm("Are you sure you want to delete this faculty member and their login credentials?")) return;
+            try {
+                await api.delete(`/faculty/${id}`);
+                loadFaculty();
+            } catch (err) {
+                alert(err.message);
+            }
+        }
+
+        // Modal helpers
+        function openModal(id) {
+            const modal = document.getElementById(id);
+            modal.classList.remove("hidden");
+            modal.classList.add("flex");
+        }
+
+        function closeModal(id) {
+            const modal = document.getElementById(id);
+            modal.classList.remove("flex");
+            modal.classList.add("hidden");
+        }
+    </script>
+</body>
+</html>

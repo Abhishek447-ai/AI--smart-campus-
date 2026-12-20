@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IoT Campus Monitor - Smart Campus</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+<body class="bg-slate-50 min-h-screen flex">
+
+    <div id="sidebar-container"></div>
+
+    <div class="main-content flex-1 flex flex-col min-w-0">
+        <div id="header-container"></div>
+
+        <main class="flex-grow p-8 overflow-y-auto space-y-8">
+            <!-- Top Banner & Controls -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                <div>
+                    <div class="flex items-center gap-2.5">
+                        <span class="inline-flex h-2.5 w-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                        <h3 class="text-xl font-extrabold text-slate-800">Smart Campus IoT Telemetry</h3>
+                        <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-600 border border-indigo-200">Virtual Sensor Grid</span>
+                    </div>
+                    <p class="text-sm text-slate-500 mt-1">Real-time simulated sensor nodes for classrooms, energy microgrid, air quality, and campus utilities.</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-3">
+                    <label class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-100 text-slate-700 text-sm font-semibold cursor-pointer select-none">
+                        <input id="auto-stream-toggle" type="checkbox" class="rounded text-indigo-600 focus:ring-indigo-500">
+                        <span>Auto-Stream (5s)</span>
+                    </label>
+                    <button onclick="simulateTick()" id="btn-simulate" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition flex items-center gap-2">
+                        <i class="fas fa-satellite-dish"></i>
+                        <span>Simulate Live Tick</span>
+                    </button>
+                    <button id="btn-add-node" onclick="openAddModal()" class="hidden px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm transition flex items-center gap-2">
+                        <i class="fas fa-plus"></i>
+                        <span>Add Virtual Node</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- KPI Cards -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 flex items-center justify-between">
+                    <div>
+                        <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">Online IoT Nodes</span>
+                        <h3 id="kpi-online" class="text-3xl font-extrabold text-slate-800 mt-1">--</h3>
+                    </div>
+                    <div class="bg-indigo-50 p-4 rounded-xl text-indigo-600">
+                        <i class="fas fa-microchip text-2xl"></i>
+                    </div>
+                </div>
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 flex items-center justify-between">
+                    <div>
+                        <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">Avg Campus Temp</span>
+                        <h3 id="kpi-temp" class="text-3xl font-extrabold text-slate-800 mt-1">--</h3>
+                    </div>
+                    <div class="bg-amber-50 p-4 rounded-xl text-amber-600">
+                        <i class="fas fa-temperature-half text-2xl"></i>
+                    </div>
+                </div>
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 flex items-center justify-between">
+                    <div>
+                        <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">Campus Power Load</span>
+                        <h3 id="kpi-power" class="text-3xl font-extrabold text-slate-800 mt-1">--</h3>
+                    </div>
+                    <div class="bg-emerald-50 p-4 rounded-xl text-emerald-600">
+                        <i class="fas fa-bolt text-2xl"></i>
+                    </div>
+                </div>
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 flex items-center justify-between">
+                    <div>
+                        <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">Active Alerts</span>
+                        <h3 id="kpi-alerts" class="text-3xl font-extrabold text-slate-800 mt-1">--</h3>
+                    </div>
+                    <div class="bg-rose-50 p-4 rounded-xl text-rose-600">
+                        <i class="fas fa-triangle-exclamation text-2xl"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Category Filters -->
+            <div class="flex flex-wrap items-center gap-2">
+                <button onclick="setFilter('All')" data-filter="All" class="filter-btn px-4 py-2 rounded-xl text-sm font-semibold bg-indigo-600 text-white transition">All Nodes</button>
+                <button onclick="setFilter('Classroom')" data-filter="Classroom" class="filter-btn px-4 py-2 rounded-xl text-sm font-semibold bg-white text-slate-600 border border-slate-200 hover:bg-slate-100 transition">Classroom</button>
+                <button onclick="setFilter('Energy')" data-filter="Energy" class="filter-btn px-4 py-2 rounded-xl text-sm font-semibold bg-white text-slate-600 border border-slate-200 hover:bg-slate-100 transition">Energy</button>
+                <button onclick="setFilter('Environment')" data-filter="Environment" class="filter-btn px-4 py-2 rounded-xl text-sm font-semibold bg-white text-slate-600 border border-slate-200 hover:bg-slate-100 transition">Environment</button>
+                <button onclick="setFilter('Utility')" data-filter="Utility" class="filter-btn px-4 py-2 rounded-xl text-sm font-semibold bg-white text-slate-600 border border-slate-200 hover:bg-slate-100 transition">Utility</button>
+            </div>
+
+            <!-- Device Cards Grid -->
+            <div id="devices-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+                <div class="bg-white rounded-2xl p-6 border border-slate-200 text-slate-500">Loading IoT sensor nodes...</div>
+            </div>
+
+            <!-- Charts Grid -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                    <h4 class="font-bold text-slate-800 text-lg mb-4 flex items-center gap-2">
+                        <i class="fas fa-bolt text-emerald-500"></i>
+                        <span>Power Consumption by Node (kW)</span>
+                    </h4>
+                    <div class="relative h-72">
+                        <canvas id="chart-power"></canvas>
+                    </div>
+                </div>
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                    <h4 class="font-bold text-slate-800 text-lg mb-4 flex items-center gap-2">
+                        <i class="fas fa-temperature-three-quarters text-amber-500"></i>
+                        <span>Temperature (°C) &amp; Air Quality (AQI)</span>
+                    </h4>
+                    <div class="relative h-72">
+                        <canvas id="chart-env"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Telemetry Logs -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+                <h4 class="font-bold text-slate-800 text-lg mb-4 flex items-center gap-2">
+                    <i class="fas fa-stream text-indigo-500"></i>
+                    <span>Recent IoT Gateway Event Log</span>
+                </h4>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-sm">
+                        <thead>
+                            <tr class="border-b border-slate-200 text-slate-500 text-xs uppercase">
+                                <th class="py-2.5 pr-4">Timestamp</th>
+                                <th class="py-2.5 pr-4">Node Code</th>
+                                <th class="py-2.5 pr-4">Device</th>
+                                <th class="py-2.5 pr-4">Event</th>
+                                <th class="py-2.5">Level</th>
+                            </tr>
+                        </thead>
+                        <tbody id="logs-body" class="divide-y divide-slate-100"></tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Add Virtual Node Modal -->
+    <div id="add-modal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 class="text-lg font-bold text-slate-800">Register Virtual IoT Node</h3>
+                <button onclick="closeAddModal()" class="text-slate-400 hover:text-slate-600"><i class="fas fa-times"></i></button>
+            </div>
+            <form id="add-node-form" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Device Name</label>
+                    <input type="text" id="node-name" required placeholder="e.g. Robotics Lab 302" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Campus Location</label>
+                    <input type="text" id="node-location" required placeholder="e.g. Engineering Block C - Floor 3" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Category</label>
+                        <select id="node-category" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white">
+                            <option value="Classroom">Classroom</option>
+                            <option value="Energy">Energy</option>
+                            <option value="Environment">Environment</option>
+                            <option value="Utility">Utility</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Protocol</label>
+                        <select id="node-protocol" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white">
+                            <option value="MQTT">MQTT</option>
+                            <option value="LoRaWAN">LoRaWAN</option>
+                            <option value="Wi-Fi">Wi-Fi</option>
+                            <option value="BACnet/IP">BACnet/IP</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeAddModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-sm font-semibold">Cancel</button>
+                    <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold">Add Node</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="../js/config.js"></script>
+    <script src="../js/api.js"></script>
+    <script src="../js/auth.js"></script>
+    <script>
+        let allDevices = [];
+        let activeFilter = 'All';
+        let powerChart = null;
+        let envChart = null;
+        let streamInterval = null;
+
+        document.addEventListener("DOMContentLoaded", () => {
+            const user = api.getUser();
+            if (user && user.role === 'admin') {
+                document.getElementById('btn-add-node').classList.remove('hidden');
+            }
+            document.getElementById('auto-stream-toggle').addEventListener('change', (e) => {
+                if (e.target.checked) {
+                    streamInterval = setInterval(simulateTick, 5000);
+                    showToast('Live IoT auto-stream enabled (every 5s)', 'info');
+                } else {
+                    clearInterval(streamInterval);
+                    streamInterval = null;
+                }
+            });
+            document.getElementById('add-node-form').addEventListener('submit', handleAddNode);
+            loadIoTData();
+        });
+
+        async function loadIoTData() {
+            try {
+                const data = await api.get('/iot/devices');
+                allDevices = data.devices || [];
+                renderSummary(data.summary);
+                renderDevices();
+                renderCharts();
+                renderLogs(data.logs || []);
+            } catch (err) {
+                showToast(err.message, 'error');
+            }
+        }
+
+        async function simulateTick() {
+            const btn = document.getElementById('btn-simulate');
+            btn.disabled = true;
+            try {
+                const data = await api.post('/iot/simulate', {});
+                allDevices = data.devices || [];
+                renderSummary(data.summary);
+                renderDevices();
+                renderCharts();
+                renderLogs(data.logs || []);
+            } catch (err) {
+                showToast(err.message, 'error');
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        function setFilter(cat) {
+            activeFilter = cat;
+            document.querySelectorAll('.filter-btn').forEach(b => {
+                const isSelected = b.dataset.filter === cat;
+                b.className = isSelected
+                    ? 'filter-btn px-4 py-2 rounded-xl text-sm font-semibold bg-indigo-600 text-white transition'
+                    : 'filter-btn px-4 py-2 rounded-xl text-sm font-semibold bg-white text-slate-600 border border-slate-200 hover:bg-slate-100 transition';
+            });
+            renderDevices();
+        }
+
+        function renderSummary(s) {
+            if (!s) return;
+            document.getElementById('kpi-online').textContent = `${s.online_devices} / ${s.total_devices}`;
+            document.getElementById('kpi-temp').textContent = `${s.avg_temperature}°C`;
+            document.getElementById('kpi-power').textContent = `${s.total_power_kw} kW`;
+            document.getElementById('kpi-alerts').textContent = s.alerts_count;
+        }
+
+        function renderDevices() {
+            const grid = document.getElementById('devices-grid');
+            const user = api.getUser();
+            const canControl = user && (user.role === 'admin' || user.role === 'faculty');
+            const isAdmin = user && user.role === 'admin';
+
+            const filtered = activeFilter === 'All'
+                ? allDevices
+                : allDevices.filter(d => d.category === activeFilter);
+
+            if (!filtered.length) {
+                grid.innerHTML = `<div class="col-span-full bg-white rounded-2xl p-8 text-center text-slate-500 border border-slate-200">No IoT nodes in this category.</div>`;
+                return;
+            }
+
+            grid.innerHTML = filtered.map(d => {
+                const statusBadge = d.status === 'online'
+                    ? `<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">ONLINE</span>`
+                    : d.status === 'warning'
+                    ? `<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200">ALERT</span>`
+                    : `<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-500 border border-slate-200">OFFLINE</span>`;
+
+                let extraMetric = '';
+                if (typeof d.solar_generation_kw === 'number') {
+                    extraMetric = `<div class="bg-emerald-50 p-2.5 rounded-xl"><span class="text-[11px] text-emerald-700 font-semibold block">Solar Gen</span><span class="font-bold text-emerald-900">${d.solar_generation_kw} kW (${d.battery_pct}%)</span></div>`;
+                } else if (typeof d.fill_level_pct === 'number') {
+                    extraMetric = `<div class="bg-amber-50 p-2.5 rounded-xl"><span class="text-[11px] text-amber-700 font-semibold block">Bin Fill</span><span class="font-bold text-amber-900">${d.fill_level_pct}%</span></div>`;
+                } else if (typeof d.water_level_pct === 'number') {
+                    extraMetric = `<div class="bg-sky-50 p-2.5 rounded-xl"><span class="text-[11px] text-sky-700 font-semibold block">Tank Level</span><span class="font-bold text-sky-900">${d.water_level_pct}%</span></div>`;
+                } else if (d.capacity > 0) {
+                    extraMetric = `<div class="bg-indigo-50 p-2.5 rounded-xl"><span class="text-[11px] text-indigo-700 font-semibold block">Occupancy</span><span class="font-bold text-indigo-900">${d.occupancy} / ${d.capacity}</span></div>`;
+                } else {
+                    extraMetric = `<div class="bg-slate-50 p-2.5 rounded-xl"><span class="text-[11px] text-slate-500 font-semibold block">AQI</span><span class="font-bold text-slate-800">${d.aqi}</span></div>`;
+                }
+
+                const controlsHtml = canControl ? `
+                    <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <button onclick="toggleControl('${d._id}', 'lights_on')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold transition ${d.lights_on ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-500'}">
+                                <i class="fas fa-lightbulb mr-1"></i>${d.lights_on ? 'Lights ON' : 'Lights OFF'}
+                            </button>
+                            <button onclick="toggleControl('${d._id}', 'ac_on')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold transition ${d.ac_on ? 'bg-sky-100 text-sky-800' : 'bg-slate-100 text-slate-500'}">
+                                <i class="fas fa-snowflake mr-1"></i>${d.ac_on ? 'AC ON' : 'AC OFF'}
+                            </button>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <button onclick="toggleControl('${d._id}', 'status')" title="Power Toggle" class="p-1.5 rounded-lg text-xs ${d.status === 'offline' ? 'bg-emerald-50 text-emerald-600' : 'bg-slate-100 text-slate-600 hover:bg-rose-50 hover:text-rose-600'}">
+                                <i class="fas fa-power-off"></i>
+                            </button>
+                            ${isAdmin ? `<button onclick="deleteNode('${d._id}')" title="Remove Node" class="p-1.5 rounded-lg text-xs bg-slate-100 text-slate-500 hover:bg-rose-50 hover:text-rose-600"><i class="fas fa-trash"></i></button>` : ''}
+                        </div>
+                    </div>
+                ` : '';
+
+                return `
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 flex flex-col justify-between space-y-4">
+                        <div>
+                            <div class="flex items-start justify-between gap-2">
+                                <div>
+                                    <span class="text-[11px] font-bold text-indigo-600 uppercase tracking-wider">${d.device_code} · ${d.protocol}</span>
+                                    <h4 class="font-bold text-slate-800 text-base mt-0.5">${d.name}</h4>
+                                    <p class="text-xs text-slate-500"><i class="fas fa-location-dot mr-1"></i>${d.location}</p>
+                                </div>
+                                ${statusBadge}
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-2.5 mt-4 text-sm">
+                                <div class="bg-slate-50 p-2.5 rounded-xl">
+                                    <span class="text-[11px] text-slate-500 font-semibold block">Temp / Humidity</span>
+                                    <span class="font-bold text-slate-800">${d.temperature}°C · ${d.humidity}%</span>
+                                </div>
+                                ${extraMetric}
+                                <div class="bg-slate-50 p-2.5 rounded-xl">
+                                    <span class="text-[11px] text-slate-500 font-semibold block">Power Draw</span>
+                                    <span class="font-bold text-slate-800">${d.power_kw} kW</span>
+                                </div>
+                                <div class="bg-slate-50 p-2.5 rounded-xl">
+                                    <span class="text-[11px] text-slate-500 font-semibold block">Air Quality (AQI)</span>
+                                    <span class="font-bold text-slate-800">${d.aqi}</span>
+                                </div>
+                            </div>
+                        </div>
+                        ${controlsHtml}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        async function toggleControl(id, control) {
+            try {
+                const res = await api.put(`/iot/devices/${id}/toggle`, { control });
+                showToast(res.message, 'success');
+                await loadIoTData();
+            } catch (err) {
+                showToast(err.message, 'error');
+            }
+        }
+
+        async function deleteNode(id) {
+            if (!confirm('Remove this virtual IoT node?')) return;
+            try {
+                await api.delete(`/iot/devices/${id}`);
+                showToast('IoT node removed', 'info');
+                await loadIoTData();
+            } catch (err) {
+                showToast(err.message, 'error');
+            }
+        }
+
+        function openAddModal() { document.getElementById('add-modal').classList.remove('hidden'); }
+        function closeAddModal() { document.getElementById('add-modal').classList.add('hidden'); }
+
+        async function handleAddNode(e) {
+            e.preventDefault();
+            try {
+                await api.post('/iot/devices', {
+                    name: document.getElementById('node-name').value,
+                    location: document.getElementById('node-location').value,
+                    category: document.getElementById('node-category').value,
+                    protocol: document.getElementById('node-protocol').value,
+                });
+                closeAddModal();
+                document.getElementById('add-node-form').reset();
+                showToast('Virtual IoT node added!', 'success');
+                await loadIoTData();
+            } catch (err) {
+                showToast(err.message, 'error');
+            }
+        }
+
+        function renderCharts() {
+            const labels = allDevices.map(d => d.device_code);
+            const powerData = allDevices.map(d => d.power_kw);
+            const tempData = allDevices.map(d => d.temperature);
+            const aqiData = allDevices.map(d => d.aqi);
+
+            if (powerChart) powerChart.destroy();
+            powerChart = new Chart(document.getElementById('chart-power'), {
+                type: 'bar',
+                data: {
+                    labels,
+                    datasets: [{
+                        label: 'Power (kW)',
+                        data: powerData,
+                        backgroundColor: '#10b981',
+                        borderRadius: 6
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: false }
+            });
+
+            if (envChart) envChart.destroy();
+            envChart = new Chart(document.getElementById('chart-env'), {
+                type: 'line',
+                data: {
+                    labels,
+                    datasets: [
+                        { label: 'Temperature (°C)', data: tempData, borderColor: '#f59e0b', backgroundColor: 'rgba(245,158,11,0.1)', tension: 0.3 },
+                        { label: 'AQI', data: aqiData, borderColor: '#4f46e5', backgroundColor: 'rgba(79,70,229,0.1)', tension: 0.3 }
+                    ]
+                },
+                options: { responsive: true, maintainAspectRatio: false }
+            });
+        }
+
+        function renderLogs(logs) {
+            const tbody = document.getElementById('logs-body');
+            if (!logs.length) {
+                tbody.innerHTML = `<tr><td colspan="5" class="py-4 text-center text-slate-400">No telemetry logs yet.</td></tr>`;
+                return;
+            }
+            tbody.innerHTML = logs.map(l => {
+                const badge = l.level === 'warning'
+                    ? `<span class="px-2 py-0.5 rounded-full text-xs font-bold bg-amber-50 text-amber-700">WARNING</span>`
+                    : `<span class="px-2 py-0.5 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700">INFO</span>`;
+                return `
+                    <tr>
+                        <td class="py-2.5 pr-4 text-slate-500 text-xs whitespace-nowrap">${l.timestamp}</td>
+                        <td class="py-2.5 pr-4 font-mono text-xs font-bold text-slate-700">${l.device_code}</td>
+                        <td class="py-2.5 pr-4 font-semibold text-slate-800">${l.device_name}</td>
+                        <td class="py-2.5 pr-4 text-slate-600">${l.event}</td>
+                        <td class="py-2.5">${badge}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+    </script>
+</body>
+</html>

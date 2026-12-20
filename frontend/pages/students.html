@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Students - Smart Campus</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+<body class="bg-slate-50 min-h-screen flex">
+
+    <!-- Sidebar Dynamic Container -->
+    <div id="sidebar-container"></div>
+
+    <!-- Main Content Container -->
+    <div class="main-content flex-1 flex flex-col min-w-0">
+        <!-- Header Dynamic Container -->
+        <div id="header-container"></div>
+
+        <!-- Main Body -->
+        <main class="flex-grow p-8 overflow-y-auto">
+            <!-- Search & Actions Bar -->
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between space-y-3 sm:space-y-0">
+                <div class="relative w-full sm:w-80">
+                    <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+                        <i class="fas fa-search"></i>
+                    </span>
+                    <input id="search-input" type="text" placeholder="Search by name, ID, or email..."
+                           class="w-full pl-10 pr-4 py-2 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-sm">
+                </div>
+                <div>
+                    <button onclick="openModal('add-modal')" class="w-full sm:w-auto bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2 px-5 rounded-xl shadow flex items-center justify-center space-x-2 transition text-sm">
+                        <i class="fas fa-plus"></i>
+                        <span>Register Student</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Student Table -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full border-collapse">
+                        <thead>
+                            <tr class="bg-slate-50">
+                                <th class="table-header">Student ID</th>
+                                <th class="table-header">Full Name</th>
+                                <th class="table-header">Department</th>
+                                <th class="table-header">Course / Sem</th>
+                                <th class="table-header">Section</th>
+                                <th class="table-header">Contact</th>
+                                <th class="table-header text-right">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="student-tbody" class="divide-y divide-slate-100">
+                            <!-- Injected dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- ADD MODAL -->
+    <div id="add-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-2xl max-w-xl w-full shadow-2xl overflow-hidden border border-slate-200 animate-fade-in">
+            <div class="bg-slate-900 text-white px-6 py-4 flex justify-between items-center">
+                <h3 class="font-bold text-lg"><i class="fas fa-user-plus mr-2 text-indigo-400"></i>Register New Student</h3>
+                <button onclick="closeModal('add-modal')" class="text-slate-400 hover:text-white"><i class="fas fa-times"></i></button>
+            </div>
+            <form id="add-student-form" class="p-6 space-y-4">
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1" for="add-id">Student ID</label>
+                        <input id="add-id" type="text" placeholder="S101" required class="form-input">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1" for="add-name">Full Name</label>
+                        <input id="add-name" type="text" placeholder="Rahul Verma" required class="form-input">
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1" for="add-email">Email Address</label>
+                        <input id="add-email" type="email" placeholder="student@smartcampus.com" required class="form-input">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1" for="add-phone">Phone Number</label>
+                        <input id="add-phone" type="text" placeholder="7654321098" required class="form-input">
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1" for="add-department">Department</label>
+                        <select id="add-department" required class="form-input">
+                            <option value="">Select Department</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1" for="add-course">Course</label>
+                        <input id="add-course" type="text" placeholder="B.Tech" required class="form-input">
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1" for="add-semester">Semester</label>
+                        <input id="add-semester" type="number" min="1" max="8" placeholder="5" required class="form-input">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1" for="add-section">Section</label>
+                        <input id="add-section" type="text" placeholder="A" required class="form-input">
+                    </div>
+                </div>
+                <div class="bg-indigo-50 border border-indigo-100 rounded-xl p-3 text-xs text-indigo-700">
+                    <i class="fas fa-info-circle mr-1"></i> New students are registered with a default password of <code class="font-bold">Student@123</code>.
+                </div>
+                <div class="pt-4 flex space-x-3 justify-end border-t border-slate-100">
+                    <button type="button" onclick="closeModal('add-modal')" class="px-5 py-2 text-slate-600 hover:bg-slate-100 rounded-xl font-semibold transition text-sm">Cancel</button>
+                    <button type="submit" class="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-semibold shadow transition text-sm">Register Student</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- EDIT MODAL -->
+    <div id="edit-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-2xl max-w-xl w-full shadow-2xl overflow-hidden border border-slate-200">
+            <div class="bg-slate-900 text-white px-6 py-4 flex justify-between items-center">
+                <h3 class="font-bold text-lg"><i class="fas fa-edit mr-2 text-amber-400"></i>Edit Student Profile</h3>
+                <button onclick="closeModal('edit-modal')" class="text-slate-400 hover:text-white"><i class="fas fa-times"></i></button>
+            </div>
+            <form id="edit-student-form" class="p-6 space-y-4">
+                <input type="hidden" id="edit-mongo-id">
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Student ID (Cannot Change)</label>
+                        <input id="edit-id" type="text" readonly class="form-input bg-slate-100 text-slate-400 cursor-not-allowed">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1" for="edit-name">Full Name</label>
+                        <input id="edit-name" type="text" required class="form-input">
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1" for="edit-email">Email Address</label>
+                        <input id="edit-email" type="email" required class="form-input">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1" for="edit-phone">Phone Number</label>
+                        <input id="edit-phone" type="text" required class="form-input">
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1" for="edit-department">Department</label>
+                        <select id="edit-department" required class="form-input">
+                            <!-- Populated -->
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1" for="edit-course">Course</label>
+                        <input id="edit-course" type="text" required class="form-input">
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1" for="edit-semester">Semester</label>
+                        <input id="edit-semester" type="number" min="1" max="8" required class="form-input">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1" for="edit-section">Section</label>
+                        <input id="edit-section" type="text" required class="form-input">
+                    </div>
+                </div>
+                <div class="pt-4 flex space-x-3 justify-end border-t border-slate-100">
+                    <button type="button" onclick="closeModal('edit-modal')" class="px-5 py-2 text-slate-600 hover:bg-slate-100 rounded-xl font-semibold transition text-sm">Cancel</button>
+                    <button type="submit" class="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-semibold shadow transition text-sm">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Core Scripts -->
+    <script src="../js/config.js"></script>
+    <script src="../js/api.js"></script>
+    <script src="../js/auth.js"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            loadStudents();
+            loadDepartmentsDropdowns();
+            
+            // Search Input logic
+            document.getElementById("search-input").addEventListener("input", debounce(() => {
+                loadStudents();
+            }, 300));
+            
+            // Create student form submit
+            document.getElementById("add-student-form").addEventListener("submit", async (e) => {
+                e.preventDefault();
+                const payload = {
+                    student_id: document.getElementById("add-id").value.trim(),
+                    name: document.getElementById("add-name").value.trim(),
+                    email: document.getElementById("add-email").value.trim(),
+                    phone: document.getElementById("add-phone").value.trim(),
+                    department_id: document.getElementById("add-department").value,
+                    course: document.getElementById("add-course").value.trim(),
+                    semester: document.getElementById("add-semester").value,
+                    section: document.getElementById("add-section").value.trim()
+                };
+                
+                try {
+                    await api.post("/students", payload);
+                    closeModal("add-modal");
+                    document.getElementById("add-student-form").reset();
+                    loadStudents();
+                } catch (err) {
+                    alert(err.message);
+                }
+            });
+            
+            // Edit student form submit
+            document.getElementById("edit-student-form").addEventListener("submit", async (e) => {
+                e.preventDefault();
+                const id = document.getElementById("edit-mongo-id").value;
+                const payload = {
+                    name: document.getElementById("edit-name").value.trim(),
+                    email: document.getElementById("edit-email").value.trim(),
+                    phone: document.getElementById("edit-phone").value.trim(),
+                    department_id: document.getElementById("edit-department").value,
+                    course: document.getElementById("edit-course").value.trim(),
+                    semester: document.getElementById("edit-semester").value,
+                    section: document.getElementById("edit-section").value.trim()
+                };
+                
+                try {
+                    await api.put(`/students/${id}`, payload);
+                    closeModal("edit-modal");
+                    loadStudents();
+                } catch (err) {
+                    alert(err.message);
+                }
+            });
+        });
+
+        async function loadDepartmentsDropdowns() {
+            const addSelect = document.getElementById("add-department");
+            const editSelect = document.getElementById("edit-department");
+            
+            try {
+                const depts = await api.get("/departments");
+                depts.forEach(d => {
+                    const opt = document.createElement("option");
+                    opt.value = d.id;
+                    opt.textContent = `${d.name} (${d.code})`;
+                    
+                    addSelect.appendChild(opt);
+                    editSelect.appendChild(opt.cloneNode(true));
+                });
+            } catch (err) {
+                console.error("Failed to load departments:", err);
+            }
+        }
+
+        async function loadStudents() {
+            const search = document.getElementById("search-input").value.trim();
+            const tbody = document.getElementById("student-tbody");
+            tbody.innerHTML = `<tr><td colspan="7" class="px-6 py-8 text-center text-slate-500">Loading student registry...</td></tr>`;
+            
+            try {
+                const query = search ? `?search=${encodeURIComponent(search)}` : '';
+                const students = await api.get(`/students${query}`);
+                tbody.innerHTML = '';
+                
+                if (students.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="7" class="px-6 py-8 text-center text-slate-500">No students found matching your search query.</td></tr>`;
+                    return;
+                }
+                
+                students.forEach(s => {
+                    const row = document.createElement("tr");
+                    row.className = "hover:bg-slate-50 transition";
+                    row.innerHTML = `
+                        <td class="table-cell font-mono font-bold text-indigo-600">${s.student_id}</td>
+                        <td class="table-cell font-bold text-slate-800">${s.name}</td>
+                        <td class="table-cell"><span class="bg-slate-100 text-slate-700 px-2 py-0.5 rounded text-xs border">${s.department_name}</span></td>
+                        <td class="table-cell font-medium">${s.course} (Sem ${s.semester})</td>
+                        <td class="table-cell font-mono text-xs font-bold text-slate-500">${s.section}</td>
+                        <td class="table-cell text-xs">
+                            <div><i class="fas fa-envelope mr-1 text-slate-400"></i> ${s.email}</div>
+                            <div class="mt-0.5"><i class="fas fa-phone mr-1 text-slate-400"></i> ${s.phone}</div>
+                        </td>
+                        <td class="table-cell text-right">
+                            <div class="flex space-x-2 justify-end">
+                                <button onclick="openEditModal('${s.id}')" class="text-amber-600 hover:text-amber-900 border border-amber-100 bg-amber-50 px-2 py-1.5 rounded-lg text-xs font-semibold transition">
+                                    <i class="fas fa-edit"></i> Edit
+                                </button>
+                                <button onclick="deleteStudent('${s.id}')" class="text-rose-600 hover:text-rose-900 border border-rose-100 bg-rose-50 px-2 py-1.5 rounded-lg text-xs font-semibold transition">
+                                    <i class="fas fa-trash"></i> Delete
+                                </button>
+                            </div>
+                        </td>
+                    `;
+                    tbody.appendChild(row);
+                });
+            } catch (err) {
+                tbody.innerHTML = `<tr><td colspan="7" class="px-6 py-8 text-center text-rose-500 font-semibold">${err.message}</td></tr>`;
+            }
+        }
+
+        async function openEditModal(id) {
+            try {
+                const s = await api.get(`/students/${id}`);
+                document.getElementById("edit-mongo-id").value = s.id;
+                document.getElementById("edit-id").value = s.student_id;
+                document.getElementById("edit-name").value = s.name;
+                document.getElementById("edit-email").value = s.email;
+                document.getElementById("edit-phone").value = s.phone;
+                document.getElementById("edit-department").value = s.department_id;
+                document.getElementById("edit-course").value = s.course;
+                document.getElementById("edit-semester").value = s.semester;
+                document.getElementById("edit-section").value = s.section;
+                
+                openModal('edit-modal');
+            } catch (err) {
+                alert("Failed to load student profile: " + err.message);
+            }
+        }
+
+        async function deleteStudent(id) {
+            if (!confirm("Are you sure you want to delete this student and their login credentials?")) return;
+            try {
+                await api.delete(`/students/${id}`);
+                loadStudents();
+            } catch (err) {
+                alert(err.message);
+            }
+        }
+
+        // Modal Helpers
+        function openModal(id) {
+            const modal = document.getElementById(id);
+            modal.classList.remove("hidden");
+            modal.classList.add("flex");
+        }
+
+        function closeModal(id) {
+            const modal = document.getElementById(id);
+            modal.classList.remove("flex");
+            modal.classList.add("hidden");
+        }
+
+        // Debounce Helper
+        function debounce(func, wait) {
+            let timeout;
+            return function(...args) {
+                clearTimeout(timeout);
+                timeout = setTimeout(() => func.apply(this, args), wait);
+            };
+        }
+    </script>
+</body>
+</html>
